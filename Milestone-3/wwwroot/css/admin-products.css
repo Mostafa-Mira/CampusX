@@ -1,0 +1,14 @@
+.admin-product-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.admin-product-record { min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.admin-product-image { display: grid; place-items: center; background: var(--mint-50); height: 200px; color: var(--muted); padding: 12px; }
+.admin-product-image img { max-width: 100%; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.admin-product-image [hidden] { display: none; }
+.admin-product-copy { min-width: 0; padding: 18px; }
+.admin-product-copy h3 { margin: 8px 0; }
+.admin-product-copy p { margin: 8px 0; }
+.admin-product-price { color: var(--green-950); }
+.admin-product-review { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+.admin-product-review .admin-product-image { height: 360px; }
+.admin-product-description { white-space: pre-wrap; }
+.admin-product-copy dd { margin: 0 0 12px; }
+@media(max-width: 600px) { .admin-product-grid,.admin-product-review { grid-template-columns: minmax(0,1fr); } }

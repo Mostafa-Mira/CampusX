@@ -1,0 +1,39 @@
+@using CampusX.Enums
+@model CampusX.ViewModel.AdminRoleAccountViewModel
+@{
+    ViewData["Title"] = "Review Role";
+    var ownAccount = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Model.Id.ToString();
+    var action = Model.Role == UserRole.Student ? "Promote to Admin" : "Demote to Student";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-students.css" asp-append-version="true" />
+}
+<div class="dashboard-page student-admin">
+    <header class="dashboard-header"><div><div class="dashboard-breadcrumb"><a asp-controller="Admin" asp-action="Index">Administration</a><span aria-hidden="true">/</span><a asp-action="Index">Roles</a></div><h1>@Model.FullName</h1></div><a class="student-admin-button" asp-action="Index">Back to roles</a></header>
+    @if(TempData["RoleMessage"] is string success) { <p class="student-admin-panel" role="status">@success</p> }
+    @if(TempData["RoleError"] is string error) { <p class="student-admin-panel" role="alert">@error</p> }
+    <section class="student-admin-panel">
+        <dl class="student-account-info">
+            <div><dt>Login email</dt><dd>@Model.Email</dd></div><div><dt>Current role</dt><dd>@Model.Role</dd></div>
+            <div><dt>Account status</dt><dd>@(Model.IsBlocked ? "Blocked" : "Active")</dd></div>
+        </dl>
+        @if(ownAccount) { <p>You cannot change your own role.</p> }
+        else if(Model.Role == UserRole.Student && !Model.Eligible) { <p>Promotion requires an unblocked, university-verified student account.</p> }
+        else if(Model.Role is UserRole.Student or UserRole.Admin) {
+            <p>Role changes take effect on the account's next protected request.</p>
+            <button type="button" class="student-admin-button student-admin-primary" onclick="document.getElementById('role-confirm').showModal()">@action</button>
+            <dialog id="role-confirm" class="sample-delete-dialog" aria-labelledby="role-title" aria-describedby="role-target role-consequence">
+                <div class="sample-delete-dialog-body">
+                    <h2 id="role-title">@(action)?</h2><p id="role-target">@Model.FullName<br />@Model.Email</p>
+                    <p id="role-consequence">@(Model.Role == UserRole.Student ? "This account will gain Admin management permissions. University verification and account restrictions still apply." : "This account will lose Admin management permissions and use Student permissions.")</p>
+                    <form asp-action="Change" asp-route-id="@Model.Id" method="post" class="student-filter-actions">
+                        <input type="hidden" name="expectedRole" value="@Model.Role" />
+                        <button class="student-admin-button" type="button" autofocus onclick="document.getElementById('role-confirm').close()">Cancel</button>
+                        <button class="student-admin-button student-admin-primary" type="submit">@action</button>
+                    </form>
+                </div>
+            </dialog>
+        }
+    </section>
+</div>

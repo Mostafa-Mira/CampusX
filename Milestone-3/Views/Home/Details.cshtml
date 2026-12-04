@@ -1,5 +1,7 @@
 @model CampusX.ViewModels.ProductDetailsViewModel
 @using CampusX.Enums
+@using Microsoft.AspNetCore.Authorization
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService ReportAuthorization
 
 @{
     ViewData["Title"] = Model.Name;
@@ -7,6 +9,16 @@
 }
 
 <section class="product-details" aria-labelledby="product-title">
+    @if ((await ReportAuthorization.AuthorizeAsync(User, CampusX.Services.MarketplaceAccessPolicies.Student)).Succeeded)
+    {
+        <div class="product-details-actions">
+            <a asp-controller="Reports" asp-action="Create" asp-route-type="Product" asp-route-id="@Model.Id">Report product</a>
+            @if (User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value != Model.SellerId.ToString())
+            {
+                <a asp-controller="Reports" asp-action="Create" asp-route-type="User" asp-route-id="@Model.SellerId">Report seller</a>
+            }
+        </div>
+    }
 
   
     <div style="margin-bottom: 20px;">

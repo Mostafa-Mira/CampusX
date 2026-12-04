@@ -27,20 +27,23 @@ public class ApplicationUserBL
         return CreateAccountAsync(user, university, () => _userManager.CreateAsync(user, password));
     }
 
-    public Task<ApplicationUser> RegisterWithGoogleAsync(ApplicationUser user, UserLoginInfo login)
+    public Task<ApplicationUser> RegisterWithGoogleAsync(ApplicationUser user, UserLoginInfo login, string? university = null)
     {
-        if (!StudentUniversities.IsCairoStudentEmail(user.UniversityEmail))
-            throw new InvalidOperationException("Enter an eligible Cairo University student email.");
-        return CreateAccountAsync(user, StudentUniversities.Cairo, () => _userManager.CreateAsync(user), login);
+        university ??= StudentUniversities.GetUniversityForEmail(user.UniversityEmail);
+        if (!StudentUniversities.MatchesApprovedEmail(university, user.UniversityEmail))
+            throw new InvalidOperationException("Enter an approved email matching your university.");
+        return CreateAccountAsync(user, university!, () => _userManager.CreateAsync(user), login);
     }
 
     private async Task<ApplicationUser> CreateAccountAsync(ApplicationUser user, string university,
         Func<Task<IdentityResult>> create, UserLoginInfo? login = null)
     {
-        if (!StudentUniversities.Names.Contains(university, StringComparer.Ordinal))
+        if (!StudentUniversities.IsSelectable(university))
             throw new InvalidOperationException("Select one of the supported universities.");
         if (string.IsNullOrWhiteSpace(user.UniversityEmail))
             throw new InvalidOperationException("University email is required.");
+        if (!StudentUniversities.MatchesApprovedEmail(university, user.UniversityEmail))
+            throw new InvalidOperationException("Enter an approved email matching your selected university.");
         if (string.IsNullOrWhiteSpace(user.Email))
             throw new ArgumentException("Email is required.", nameof(user));
         user.Email = user.Email.Trim();
@@ -108,16 +111,21 @@ public class ApplicationUserBL
 
     public void SetBlocked(Guid adminId, Guid studentId, bool blocked)
     {
+        // Keep the acting Admin's eligibility stable through the update. Recheck the
+        // target's role in the write itself and change only the account access flag.
+        using var transaction = _context.Database.BeginTransaction(System.Data.IsolationLevel.RepeatableRead);
         RequireEligibleAdmin(_context, adminId);
 
-        var student = _context.ApplicationUsers.Find(studentId)
-            ?? throw new InvalidOperationException("Student not found.");
-        if (student.Role != UserRole.Student)
-            throw new InvalidOperationException("Only student accounts can be managed.");
+        if (adminId == studentId)
+            throw new KeyNotFoundException("Student not found.");
 
-        if (blocked) student.BlockAccount();
-        else student.UnblockAccount();
-        _context.SaveChanges();
+        var updated = _context.ApplicationUsers
+            .Where(student => student.Id == studentId && student.Role == UserRole.Student)
+            .ExecuteUpdate(update => update.SetProperty(student => student.IsBlocked, blocked));
+        if (updated == 0)
+            throw new KeyNotFoundException("Student not found.");
+
+        transaction.Commit();
     }
 
     internal static void RequireEligibleAdmin(CampusXDbContext context, Guid adminId) =>

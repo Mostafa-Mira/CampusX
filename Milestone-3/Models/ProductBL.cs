@@ -6,7 +6,7 @@ using CampusX.Services;
 
 namespace CampusX.Models;
 
-public class ProductBL
+public partial class ProductBL
 {
     private readonly CampusXDbContext _context;
     private readonly DevelopmentTesterAccess _testerAccess;

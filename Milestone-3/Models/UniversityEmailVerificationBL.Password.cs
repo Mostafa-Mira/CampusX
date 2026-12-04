@@ -6,7 +6,7 @@ namespace CampusX.Models;
 
 public partial class UniversityEmailVerificationBL
 {
-    private const string PasswordSetupUnavailable = "Set Password requires a linked Google account, no existing password, and a verified Cairo University email.";
+    private const string PasswordSetupUnavailable = "Set Password requires a linked Google account, no existing password, and a verified approved university email.";
 
     public async Task<UniversityVerificationViewModel?> GetPasswordSetupPageAsync(Guid id)
     {

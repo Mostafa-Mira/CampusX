@@ -1,0 +1,105 @@
+@using CampusX.Enums
+@model CampusX.ViewModel.AdminStudentDetailsViewModel
+
+@{
+    ViewData["Title"] = "Student Details";
+    var student = Model.Student;
+    var action = student.IsBlocked ? "Unblock" : "Block";
+    var actionLabel = $"{action} student";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-students.css" asp-append-version="true" />
+}
+
+<div class="dashboard-page student-admin">
+    <header class="dashboard-header">
+        <div>
+            <div class="dashboard-breadcrumb"><a asp-controller="Admin" asp-action="Index">Administration</a><span aria-hidden="true">/</span><span>Student details</span></div>
+            <h1>@student.DisplayName</h1>
+        </div>
+        <a class="student-admin-button" asp-action="Index"><span aria-hidden="true">←</span> Back to students</a>
+    </header>
+
+    @if (TempData["StudentStatusMessage"] is string success)
+    {
+        <p class="student-admin-panel student-status-feedback" role="status">@success</p>
+    }
+    @if (TempData["StudentStatusError"] is string error)
+    {
+        <p class="student-admin-panel student-status-feedback student-status-error" role="alert">@error</p>
+    }
+
+    <section class="student-admin-panel" aria-labelledby="student-account-title">
+        <div class="student-panel-heading">
+            <h2 id="student-account-title">Account details</h2>
+            <button type="button" class="student-admin-button @(student.IsBlocked ? "student-admin-primary" : "student-admin-block")"
+                    onclick="document.getElementById('student-access-dialog').showModal()">@actionLabel</button>
+        </div>
+        <dl class="student-account-info">
+            <div><dt>Login email</dt><dd>@(student.Email ?? "Not recorded")</dd></div>
+            <div><dt>University</dt><dd>@student.University</dd></div>
+            <div><dt>Account status</dt><dd><partial name="_AccountStatusBadge" model="student.IsBlocked" /></dd></div>
+            <div><dt>University verification</dt><dd><partial name="_VerificationBadge" model="student.IsUniversityVerified" /></dd></div>
+            <div><dt>Registered</dt><dd><time datetime="@student.CreatedAt.ToString("yyyy-MM-dd")">@student.CreatedAt.ToString("dd MMM yyyy")</time></dd></div>
+            <div><dt>Product listings</dt><dd>@student.ProductCount</dd></div>
+        </dl>
+    </section>
+
+    <dialog id="student-access-dialog" class="sample-delete-dialog student-access-dialog"
+            aria-labelledby="student-access-title" aria-describedby="student-access-name student-access-consequence">
+        <div class="sample-delete-dialog-body">
+            <h2 id="student-access-title">@(actionLabel)?</h2>
+            <p id="student-access-name"><strong>@student.DisplayName</strong><br />@student.Email</p>
+            <p id="student-access-consequence">
+                @(student.IsBlocked
+                    ? "This removes the account block. University verification is still required for regular marketplace access."
+                    : "This student will lose marketplace access on their next protected request. Their listings keep their current visibility.")
+            </p>
+            <form asp-action="@action" asp-route-id="@student.Id" method="post" class="student-filter-actions">
+                <button type="button" class="student-admin-button" autofocus
+                        onclick="document.getElementById('student-access-dialog').close()">Cancel</button>
+                <button type="submit" class="student-admin-button @(student.IsBlocked ? "student-admin-primary" : "student-admin-block")">@actionLabel</button>
+            </form>
+        </div>
+    </dialog>
+
+    <section class="student-admin-panel" aria-labelledby="student-listings-title">
+        <div class="student-panel-heading">
+            <h2 id="student-listings-title">Product listings</h2>
+        </div>
+        @if (Model.Listings.Count == 0)
+        {
+            <p class="student-empty">This student has no accessible listings.</p>
+        }
+        else
+        {
+            <ul class="student-listings">
+                @foreach (var listing in Model.Listings)
+                {
+                    <li>
+                        <a asp-controller="Home" asp-action="Details" asp-route-id="@listing.Id">@listing.Name</a>
+                        <span class="student-badge @(listing.Status == ProductStatus.Available ? "student-badge-positive" : "student-badge-neutral")">@listing.Status</span>
+                    </li>
+                }
+            </ul>
+        }
+        @if (Model.ListingsPageCount > 1)
+        {
+            <nav class="student-pagination" aria-label="Product listing pages">
+                @if (Model.ListingsPageNumber > 1)
+                {
+                    <a class="student-admin-button" asp-action="Details" asp-route-id="@student.Id"
+                       asp-route-listingsPage="@(Model.ListingsPageNumber - 1)" rel="prev">Previous</a>
+                }
+                <span>Page @Model.ListingsPageNumber of @Model.ListingsPageCount</span>
+                @if (Model.ListingsPageNumber < Model.ListingsPageCount)
+                {
+                    <a class="student-admin-button" asp-action="Details" asp-route-id="@student.Id"
+                       asp-route-listingsPage="@(Model.ListingsPageNumber + 1)" rel="next">Next</a>
+                }
+            </nav>
+        }
+    </section>
+</div>

@@ -16,8 +16,13 @@
     var isHome = string.Equals(route["controller"]?.ToString(), "Home", StringComparison.OrdinalIgnoreCase) &&
         string.Equals(route["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
     var isMyProducts = string.Equals(route["controller"]?.ToString(), "MyProducts", StringComparison.OrdinalIgnoreCase);
-    var isPublicDashboard = string.Equals(route["controller"]?.ToString(), "Dashboard", StringComparison.OrdinalIgnoreCase);
     var isAdminDashboard = string.Equals(route["controller"]?.ToString(), "Admin", StringComparison.OrdinalIgnoreCase);
+    var isAdminStudents = string.Equals(route["controller"]?.ToString(), "AdminStudents", StringComparison.OrdinalIgnoreCase);
+    var isAdminProducts = string.Equals(route["controller"]?.ToString(), "AdminProducts", StringComparison.OrdinalIgnoreCase);
+    var isAdminReports = string.Equals(route["controller"]?.ToString(), "AdminReports", StringComparison.OrdinalIgnoreCase);
+    var isAdminRoles = string.Equals(route["controller"]?.ToString(), "AdminRoles", StringComparison.OrdinalIgnoreCase);
+    var isDirectory = string.Equals(route["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
+    var isStudentDirectory = isAdminStudents && string.Equals(route["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -90,11 +95,6 @@
                     <nav aria-label="Product navigation">
                         <ul class="sidebar-nav">
                             <li><a class="sidebar-link @(isHome ? "is-active" : null)" aria-current="@(isHome ? "page" : null)" asp-controller="Home" asp-action="Index"><span class="nav-icon" aria-hidden="true">▦</span> Browse Products</a></li>
-                            <li><a class="sidebar-link @(isPublicDashboard ? "is-active" : null)" aria-current="@(isPublicDashboard ? "page" : null)" asp-controller="Dashboard" asp-action="Index"><span class="nav-icon" aria-hidden="true">▤</span> Dashboard</a></li>
-                            @if (isAdmin)
-                            {
-                                <li><a class="sidebar-link @(isAdminDashboard ? "is-active" : null)" aria-current="@(isAdminDashboard ? "page" : null)" asp-controller="Admin" asp-action="Index"><span class="nav-icon" aria-hidden="true">▣</span> Admin Dashboard</a></li>
-                            }
                             @if (isStudent)
                             {
                                 <li><a class="sidebar-link @(isMyProducts ? "is-active" : null)" aria-current="@(isMyProducts ? "page" : null)" asp-controller="MyProducts" asp-action="Index"><span class="nav-icon" aria-hidden="true">▤</span> My Products</a></li>
@@ -109,6 +109,21 @@
                             }
                         </ul>
                     </nav>
+
+                    @if (isAdmin)
+                    {
+                        <div class="sidebar-divider"></div>
+                        <div class="sidebar-section-label" id="administration-label">ADMINISTRATION</div>
+                        <nav aria-labelledby="administration-label">
+                            <ul class="sidebar-nav">
+                                <li><a class="sidebar-link @(isAdminDashboard ? "is-active" : null)" aria-current="@(isAdminDashboard ? "page" : null)" asp-controller="Admin" asp-action="Index"><span class="nav-icon" aria-hidden="true">▣</span> Overview</a></li>
+                                <li><a class="sidebar-link @(isAdminStudents ? "is-active" : null)" aria-current="@(isStudentDirectory ? "page" : null)" asp-controller="AdminStudents" asp-action="Index"><span class="nav-icon" aria-hidden="true">◇</span> Students</a></li>
+                                <li><a class="sidebar-link @(isAdminProducts ? "is-active" : null)" aria-current="@(isAdminProducts && isDirectory ? "page" : null)" asp-controller="AdminProducts" asp-action="Index"><span class="nav-icon" aria-hidden="true">▦</span> Products</a></li>
+                                <li><a class="sidebar-link @(isAdminReports ? "is-active" : null)" aria-current="@(isAdminReports && isDirectory ? "page" : null)" asp-controller="AdminReports" asp-action="Index"><span class="nav-icon" aria-hidden="true">▤</span> Reports</a></li>
+                                <li><a class="sidebar-link @(isAdminRoles ? "is-active" : null)" aria-current="@(isAdminRoles && isDirectory ? "page" : null)" asp-controller="AdminRoles" asp-action="Index"><span class="nav-icon" aria-hidden="true">◇</span> Roles</a></li>
+                            </ul>
+                        </nav>
+                    }
 
                     <div class="sidebar-divider"></div>
                     <div class="filter-heading"><span class="sidebar-section-label">FILTERS</span></div>

@@ -41,7 +41,7 @@ public partial class AccountController
     {
         if (!ModelState.IsValid)
             return await VerificationPageAsync(allowConfirmed: true);
-        return await RunVerificationAsync(() => _verification.ChangeEmailAsync(CurrentUserId, model.UniversityEmail));
+        return await RunVerificationAsync(() => _verification.ChangeEmailAsync(CurrentUserId, model.UniversityEmail, model.University));
     }
 
     private async Task<IActionResult> RunVerificationAsync(Func<Task<(bool Success, string Message)>> operation,

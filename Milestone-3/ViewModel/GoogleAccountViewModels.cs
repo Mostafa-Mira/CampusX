@@ -5,6 +5,8 @@ namespace CampusX.ViewModel;
 
 public class GoogleRegistrationViewModel
 {
+    [Required]
+    public string University { get; set; } = CampusX.Models.StudentUniversities.Cairo;
     [Required, StringLength(100)]
     [Display(Name = "Full name")]
     public string FullName { get; set; } = string.Empty;

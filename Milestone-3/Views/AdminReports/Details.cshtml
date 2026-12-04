@@ -1,0 +1,32 @@
+@model CampusX.ViewModel.AdminReportViewModel
+@{ ViewData["Title"] = "Report review"; }
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-students.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+<div class="dashboard-page student-admin">
+    <header class="dashboard-header"><div><div class="dashboard-breadcrumb"><a asp-controller="Admin" asp-action="Index">Administration</a><span aria-hidden="true">/</span><a asp-action="Index">Reports</a><span aria-hidden="true">/</span><span>Review</span></div><h1>Report review</h1><p>@Model.TargetType · @Model.TargetName</p></div><a class="student-admin-button" asp-action="Index">Back to reports</a></header>
+    @if(TempData["ReportReviewed"] is string message) { <p class="student-admin-panel" role="status">@message</p> }
+    <section class="student-admin-panel">
+        <dl class="student-account-info">
+            <div><dt>Reporter</dt><dd>@Model.ReporterName</dd></div><div><dt>Status</dt><dd><partial name="_StatusBadge" model="Model.Status" /></dd></div>
+            <div><dt>Submitted</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC</dd></div>
+        </dl>
+        <h2>Report reason</h2><p class="report-reason">@Model.Reason</p>
+        @if(Model.ProductId.HasValue) { <a class="student-admin-button" asp-controller="AdminProducts" asp-action="Details" asp-route-id="@Model.ProductId">Review product</a> }
+        @if(Model.UserId.HasValue && Model.TargetIsStudent) { <a class="student-admin-button" asp-controller="AdminStudents" asp-action="Details" asp-route-id="@Model.UserId">Review student account</a> }
+        @if(Model.Status == CampusX.Enums.ReportStatus.Pending) { <button class="student-admin-button student-admin-primary" onclick="document.getElementById('review-report').showModal()">Mark as reviewed</button> }
+    </section>
+    @if(Model.Status == CampusX.Enums.ReportStatus.Pending) {
+        <dialog id="review-report" class="sample-delete-dialog" aria-labelledby="review-title" aria-describedby="review-target review-consequence">
+            <div class="sample-delete-dialog-body">
+                <h2 id="review-title">Mark report as reviewed?</h2><p id="review-target">@Model.TargetName</p><p id="review-consequence">Record that you have reviewed this report. Any moderation action is handled separately.</p>
+                <form asp-action="Review" asp-route-id="@Model.Id" method="post" class="student-filter-actions">
+                    <button class="student-admin-button" type="button" autofocus onclick="document.getElementById('review-report').close()">Cancel</button>
+                    <button class="student-admin-button student-admin-primary" type="submit">Confirm review</button>
+                </form>
+            </div>
+        </dialog>
+    }
+</div>

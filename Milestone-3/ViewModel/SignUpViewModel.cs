@@ -38,7 +38,7 @@ public class SignUpViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (!StudentUniversities.Names.Contains(University, StringComparer.Ordinal))
+        if (!StudentUniversities.IsSelectable(University))
             yield return new ValidationResult("Select one of the supported universities.", new[] { nameof(University) });
     }
 }

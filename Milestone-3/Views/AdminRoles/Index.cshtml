@@ -1,0 +1,37 @@
+@model CampusX.ViewModel.AdminRoleDirectoryViewModel
+@{ ViewData["Title"] = "Role Management"; }
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-students.css" asp-append-version="true" />
+}
+<div class="dashboard-page student-admin">
+    <header class="dashboard-header"><div><div class="dashboard-breadcrumb"><a asp-controller="Admin" asp-action="Index">Administration</a><span aria-hidden="true">/</span><span>Roles</span></div><h1>Role Management</h1><p>Review Student and Admin permissions.</p></div></header>
+    <form asp-action="Index" method="get" class="student-admin-panel student-filter-field">
+        <label for="role-search">Name or login email</label><input id="role-search" name="Search" value="@Model.Query.Search" maxlength="256" type="search" />
+        <div class="student-filter-actions"><button class="student-admin-button student-admin-primary">Search accounts</button><a class="student-admin-button" asp-action="Index">Clear search</a></div>
+    </form>
+    <section class="student-admin-panel">
+        <div class="student-panel-heading"><h2>Accounts</h2><span>@Model.Total accounts</span></div>
+        @if(Model.Accounts.Count == 0) { <p class="student-empty">No accounts match your search.</p> }
+        else {
+            <table class="student-table" role="table"><caption class="visually-hidden">Account roles</caption>
+                <thead role="rowgroup"><tr role="row"><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Account status</th><th scope="col">Review</th></tr></thead>
+                <tbody role="rowgroup">
+                    @foreach(var account in Model.Accounts) {
+                        <tr role="row"><th scope="row">@account.FullName<span class="student-secondary">@account.Email</span></th>
+                            <td><span class="student-mobile-label" aria-hidden="true">Role</span><span class="student-badge">@account.Role</span></td>
+                            <td><span class="student-mobile-label" aria-hidden="true">Account status</span><span class="student-badge @(account.IsBlocked ? "student-badge-blocked" : "student-badge-positive")">@(account.IsBlocked ? "Blocked" : "Active")</span></td>
+                            <td><a class="student-admin-button" asp-action="Details" asp-route-id="@account.Id">Review role<span class="visually-hidden"> for @account.FullName</span></a></td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+        @if(Model.PageCount > 1) {
+            <nav class="student-pagination" aria-label="Account role pages">
+                @if(Model.PageNumber > 1) { <a class="student-admin-button" asp-action="Index" asp-route-search="@Model.Query.Search" asp-route-pageNumber="@(Model.PageNumber-1)">Previous</a> }
+                <span>Page @Model.PageNumber of @Model.PageCount</span>
+                @if(Model.PageNumber < Model.PageCount) { <a class="student-admin-button" asp-action="Index" asp-route-search="@Model.Query.Search" asp-route-pageNumber="@(Model.PageNumber+1)">Next</a> }
+            </nav>
+        }
+    </section>
+</div>

@@ -92,8 +92,8 @@ public partial class AccountController
             return await ExistingGoogleEmailAsync();
 
         model.GoogleEmail = email;
-        if (!StudentUniversities.IsCairoStudentEmail(model.UniversityEmail))
-            ModelState.AddModelError(nameof(model.UniversityEmail), "Enter 14 digits followed by @stud.cu.edu.eg.");
+        if (!StudentUniversities.MatchesApprovedEmail(model.University, model.UniversityEmail))
+            ModelState.AddModelError(nameof(model.UniversityEmail), "Enter an approved email matching your selected university.");
         if (!ModelState.IsValid)
             return View(model);
 
@@ -105,7 +105,7 @@ public partial class AccountController
                 FullName = model.FullName.Trim(),
                 Email = email,
                 UniversityEmail = StudentUniversities.NormalizeEmail(model.UniversityEmail)
-            }, info);
+            }, info, model.University);
         }
         catch (InvalidOperationException)
         {

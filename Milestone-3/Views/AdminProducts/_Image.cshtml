@@ -1,0 +1,7 @@
+@model CampusX.ViewModel.AdminProductViewModel
+<div class="admin-product-image">
+    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl)) {
+        <img src="@Model.ImageUrl" alt="@Model.Name" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;" />
+    }
+    <span hidden="@(!string.IsNullOrWhiteSpace(Model.ImageUrl))">No image available</span>
+</div>

@@ -4,6 +4,7 @@ namespace CampusX.ViewModel;
 
 public class UniversityVerificationViewModel
 {
+    public string University { get; set; } = CampusX.Models.StudentUniversities.Cairo;
     public string MaskedEmail { get; set; } = string.Empty;
     public bool IsEligible { get; set; }
     public bool IsConfirmed { get; set; }
@@ -19,6 +20,7 @@ public class UniversityVerificationViewModel
 
 public class ChangeUniversityEmailViewModel
 {
+    public string? University { get; set; }
     [Required, EmailAddress, StringLength(256)]
     [Display(Name = "University email")]
     public string UniversityEmail { get; set; } = string.Empty;

@@ -1,0 +1,19 @@
+@model CampusX.ViewModel.ReportSubmissionViewModel
+@{ ViewData["Title"] = "Submit report"; }
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-students.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+<div class="dashboard-page student-admin">
+    <header class="dashboard-header"><div><h1>Report @Model.Type.ToString().ToLowerInvariant()</h1><p>@Model.TargetName</p></div></header>
+    @if (TempData["ReportSubmitted"] is string message) { <p role="status" class="student-admin-panel">@message</p> }
+    <form method="post" asp-action="Create" asp-route-type="@Model.Type" asp-route-id="@Model.TargetId" class="student-admin-panel report-form">
+        <div asp-validation-summary="All" role="alert"></div>
+        <label for="Reason">Reason for reporting</label>
+        <textarea id="Reason" name="Reason" rows="6" required>@Model.Input.Reason</textarea>
+        <p>Submit this report to the CampusX Admin team for review.</p>
+        <button class="student-admin-button student-admin-primary" type="submit">Confirm and submit report</button>
+        <a class="student-admin-button" asp-controller="Home" asp-action="Index">Back to marketplace</a>
+    </form>
+</div>

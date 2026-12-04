@@ -66,12 +66,13 @@ public partial class UniversityEmailVerificationBL
         return user;
     }
 
-    private Task<bool> IsCairoAsync(Guid id) => _context.UserClaims.AnyAsync(claim =>
+    private Task<bool> HasUniversityAsync(Guid id, string? university) => _context.UserClaims.AnyAsync(claim =>
         claim.UserId == id && claim.ClaimType == StudentUniversities.ClaimType &&
-        claim.ClaimValue == StudentUniversities.Cairo);
+        claim.ClaimValue == university);
 
     private async Task<bool> IsEligibleAsync(ApplicationUser user) =>
-        StudentUniversities.IsCairoStudentEmail(user.UniversityEmail) && await IsCairoAsync(user.Id);
+        StudentUniversities.GetUniversityForEmail(user.UniversityEmail) is string university &&
+            await HasUniversityAsync(user.Id, university);
 
     private Task<bool> IsDuplicateAsync(Guid id, string email) =>
         _context.ApplicationUsers.AnyAsync(user => user.Id != id && user.VerifiedUniversityEmail == email);
@@ -131,8 +132,12 @@ public partial class UniversityEmailVerificationBL
             model.Notice = "Too many incorrect attempts. Wait for the 15-minute attempt window before trying again.";
         else if (active?.SentAt is not null && active.ExpiresAt <= now)
             model.Notice = "Your code has expired. Request a new code.";
+        model.University = await _context.UserClaims.Where(claim => claim.UserId == id && claim.ClaimType == StudentUniversities.ClaimType)
+            .OrderBy(claim => claim.Id).Select(claim => claim.ClaimValue).FirstOrDefaultAsync() ?? string.Empty;
         if (!eligible)
-            model.Notice = "Only Cairo University undergraduate emails (14 digits followed by @stud.cu.edu.eg) can be verified in this release.";
+            model.Notice = StudentUniversities.SupportsVerification(model.University)
+                ? "Enter an official email matching your selected university. " + StudentUniversities.DomainGuidance
+                : "Verification not yet supported for your selected university. Marketplace access requires successful university verification.";
         return model;
     }
 
@@ -155,7 +160,7 @@ public partial class UniversityEmailVerificationBL
             else
             {
                 if (!await IsEligibleAsync(user))
-                    return (false, "Use a Cairo University undergraduate email: 14 digits followed by @stud.cu.edu.eg.");
+                    return (false, "Use an approved email domain matching your university selection.");
                 if (IsConfirmed(user))
                     return (false, "This university email is already verified.");
             }
@@ -267,16 +272,21 @@ public partial class UniversityEmailVerificationBL
         }
     }
 
-    public async Task<(bool Success, string Message)> ChangeEmailAsync(Guid id, string? email)
+    public async Task<(bool Success, string Message)> ChangeEmailAsync(Guid id, string? email, string? university = null)
     {
-        if (!StudentUniversities.IsCairoStudentEmail(email))
-            return (false, "Enter a Cairo University undergraduate email: 14 digits followed by @stud.cu.edu.eg.");
+        university ??= StudentUniversities.GetUniversityForEmail(email);
+        if (!StudentUniversities.IsSelectable(university))
+            return (false, "Select a university from the list.");
+        if (!StudentUniversities.SupportsVerification(university))
+            return (false, "Verification not yet supported for the selected university.");
+        if (!StudentUniversities.MatchesApprovedEmail(university, email))
+            return (false, "Enter an approved email matching the selected university.");
         await using var transaction = await BeginMutationAsync();
         var user = await GetAccountAsync(id);
         var normalized = StudentUniversities.NormalizeEmail(email);
         if (await IsDuplicateAsync(id, normalized))
             return (false, "This university email is already verified on another account.");
-        if (normalized == StudentUniversities.NormalizeEmail(user.UniversityEmail) && await IsCairoAsync(id))
+        if (normalized == StudentUniversities.NormalizeEmail(user.UniversityEmail) && await HasUniversityAsync(id, university))
             return (false, "The university email has not changed.");
         await InvalidateAsync(id);
         await _context.ApplicationUsers.Where(item => item.Id == id && !item.IsBlocked)
@@ -287,7 +297,7 @@ public partial class UniversityEmailVerificationBL
             .ExecuteDeleteAsync();
         _context.UserClaims.Add(new IdentityUserClaim<Guid>
         {
-            UserId = id, ClaimType = StudentUniversities.ClaimType, ClaimValue = StudentUniversities.Cairo
+            UserId = id, ClaimType = StudentUniversities.ClaimType, ClaimValue = university
         });
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();

@@ -1,0 +1,64 @@
+@model CampusX.ViewModel.AdminProductDirectoryViewModel
+@{
+    ViewData["Title"] = "Admin Products";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-students.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-products.css" asp-append-version="true" />
+}
+<div class="dashboard-page student-admin">
+    <header class="dashboard-header"><div><div class="dashboard-breadcrumb"><a asp-controller="Admin" asp-action="Index">Administration</a><span aria-hidden="true">/</span><span>Products</span></div><h1>Products</h1><p>Review listings across the marketplace.</p></div></header>
+    <form asp-action="Index" method="get" class="student-admin-panel student-filters" aria-label="Filter products">
+        <div class="student-filter-field"><label for="product-search">Product name</label><input id="product-search" name="Search" value="@Model.Query.Search" maxlength="256" type="search" /></div>
+        <div class="student-filter-field"><label for="product-status">Status</label><select id="product-status" name="Status">
+            @foreach (var status in Enum.GetValues<CampusX.ViewModel.AdminProductStatus>()) {
+                <option value="@status" selected="@(status == Model.Query.Status)">@status</option>
+            }
+        </select></div>
+        <div class="student-filter-field"><label for="product-category">Category</label><select id="product-category" name="CategoryId"><option value="">All categories</option>
+            @foreach (var category in Model.Categories) {
+                <option value="@category.Id" selected="@(category.Id == Model.Query.CategoryId)">@category.Name</option>
+            }
+        </select></div>
+        <div class="student-filter-field"><label for="product-sort">Sort by</label><select id="product-sort" name="Sort">
+            <option value="Newest" selected="@(Model.Query.Sort == CampusX.ViewModel.AdminProductSort.Newest)">Newest</option>
+            <option value="Oldest" selected="@(Model.Query.Sort == CampusX.ViewModel.AdminProductSort.Oldest)">Oldest</option>
+            <option value="PriceAscending" selected="@(Model.Query.Sort == CampusX.ViewModel.AdminProductSort.PriceAscending)">Price low to high</option>
+            <option value="PriceDescending" selected="@(Model.Query.Sort == CampusX.ViewModel.AdminProductSort.PriceDescending)">Price high to low</option>
+        </select></div>
+        <input type="hidden" name="SellerId" value="@Model.Query.SellerId" />
+        <div class="student-filter-actions"><button class="student-admin-button student-admin-primary">Apply filters</button><a class="student-admin-button" asp-action="Index">Clear filters</a></div>
+    </form>
+    <section class="student-admin-panel">
+        <div class="student-panel-heading"><h2>Product directory</h2><span>@Model.Total listings</span></div>
+        @if (Model.Products.Count == 0) {
+            <div class="student-empty"><h3>No products found</h3><p>Try another search or clear the filters.</p></div>
+        } else {
+            <div class="admin-product-grid">
+            @foreach (var product in Model.Products) {
+                <article class="admin-product-record">
+                    <partial name="_Image" model="product" />
+                    <div class="admin-product-copy">
+                        <span class="student-badge @(product.IsDeleted ? "student-badge-blocked" : "student-badge-neutral")">@product.DisplayStatus</span>
+                        <h3>@product.Name</h3><strong class="admin-product-price">@product.Price.ToString("N2") EGP</strong>
+                        <p>@product.Category</p><p>Seller · @product.Seller</p>
+                        <a class="student-admin-button" asp-action="Details" asp-route-id="@product.Id">Review product<span class="visually-hidden"> @product.Name</span></a>
+                    </div>
+                </article>
+            }
+            </div>
+        }
+        @if (Model.PageCount > 1) {
+            <nav class="student-pagination" aria-label="Product directory pages">
+                @if(Model.PageNumber > 1) {
+                    <a class="student-admin-button" asp-action="Index" asp-route-search="@Model.Query.Search" asp-route-status="@Model.Query.Status" asp-route-categoryId="@Model.Query.CategoryId" asp-route-sellerId="@Model.Query.SellerId" asp-route-sort="@Model.Query.Sort" asp-route-pageNumber="@(Model.PageNumber-1)">Previous</a>
+                }
+                <span>Page @Model.PageNumber of @Model.PageCount</span>
+                @if(Model.PageNumber < Model.PageCount) {
+                    <a class="student-admin-button" asp-action="Index" asp-route-search="@Model.Query.Search" asp-route-status="@Model.Query.Status" asp-route-categoryId="@Model.Query.CategoryId" asp-route-sellerId="@Model.Query.SellerId" asp-route-sort="@Model.Query.Sort" asp-route-pageNumber="@(Model.PageNumber+1)">Next</a>
+                }
+            </nav>
+        }
+    </section>
+</div>

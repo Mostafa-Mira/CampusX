@@ -1,0 +1,34 @@
+@model CampusX.ViewModel.AdminProductViewModel
+@{ ViewData["Title"] = "Review Product"; }
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-students.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-products.css" asp-append-version="true" />
+}
+<div class="dashboard-page student-admin">
+    <header class="dashboard-header"><div><div class="dashboard-breadcrumb"><a asp-controller="Admin" asp-action="Index">Administration</a><span aria-hidden="true">/</span><a asp-action="Index">Products</a><span aria-hidden="true">/</span><span>Review</span></div><h1>@Model.Name</h1></div><a class="student-admin-button" asp-action="Index">Back to products</a></header>
+    @if (TempData["ProductModerationMessage"] is string message) { <p class="student-admin-panel" role="status">@message</p> }
+    <section class="student-admin-panel admin-product-review">
+        <partial name="_Image" model="Model" />
+        <div class="admin-product-copy">
+            <span class="student-badge @(Model.IsDeleted ? "student-badge-blocked" : "student-badge-neutral")">@Model.DisplayStatus</span>
+            <h2>@Model.Price.ToString("N2") EGP</h2><p class="admin-product-description">@Model.Description</p>
+            <dl><dt>Seller</dt><dd>@Model.Seller</dd><dt>Category</dt><dd>@Model.Category</dd><dt>Posted</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy")</dd></dl>
+            @if (!Model.IsDeleted) {
+                <button class="student-admin-button student-admin-block" type="button" onclick="document.getElementById('remove-listing').showModal()">Remove listing</button>
+            }
+        </div>
+    </section>
+    @if (!Model.IsDeleted) {
+        <dialog id="remove-listing" class="sample-delete-dialog" aria-labelledby="remove-title" aria-describedby="remove-name remove-consequence">
+            <div class="sample-delete-dialog-body">
+                <h2 id="remove-title">Remove listing?</h2><p id="remove-name">@Model.Name</p>
+                <p id="remove-consequence">This listing will be hidden from the marketplace. Its record and related activity will be retained.</p>
+                <form asp-action="Remove" asp-route-id="@Model.Id" method="post" class="student-filter-actions">
+                    <button type="button" class="student-admin-button" autofocus onclick="document.getElementById('remove-listing').close()">Cancel</button>
+                    <button class="student-admin-button student-admin-block" type="submit">Remove listing</button>
+                </form>
+            </div>
+        </dialog>
+    }
+</div>

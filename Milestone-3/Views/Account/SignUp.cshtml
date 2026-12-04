@@ -43,7 +43,7 @@
                         <option value="">Select your university</option>
                         @foreach (var university in CampusX.Models.StudentUniversities.Names)
                         {
-                            <option value="@university" disabled="@(university != CampusX.Models.StudentUniversities.Cairo)">@(university == CampusX.Models.StudentUniversities.Cairo ? university : university + " — Coming Soon")</option>
+                            <option value="@university" disabled="@(!CampusX.Models.StudentUniversities.IsSelectable(university))">@(CampusX.Models.StudentUniversities.SupportsVerification(university) ? university : university + " — Verification not yet supported")</option>
                         }
                     </select>
                     <span asp-validation-for="University" id="signup-university-error" class="login-error" role="alert"></span>
@@ -51,7 +51,7 @@
                 <div class="login-field">
                     <label asp-for="UniversityEmail"></label>
                     <input asp-for="UniversityEmail" autocomplete="section-university email" autocapitalize="none" spellcheck="false" aria-describedby="university-email-help signup-university-email-error" required />
-                    <small id="university-email-help" class="field-help">For Cairo undergraduates, enter your 14-digit student code followed by @@stud.cu.edu.eg. You can use the same address to log in.</small>
+                    <small id="university-email-help" class="field-help">Verify ownership of an approved university email to unlock the marketplace. @CampusX.Models.StudentUniversities.DomainGuidance</small>
                     <span asp-validation-for="UniversityEmail" id="signup-university-email-error" class="login-error" role="alert"></span>
                 </div>
             </fieldset>

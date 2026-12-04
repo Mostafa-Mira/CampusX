@@ -5,6 +5,10 @@ namespace CampusX.Data.Repositories;
 
 public interface IProductRepository
 {
+    Task<int> CountAdminAsync(CampusX.ViewModel.AdminProductQuery query, CancellationToken cancellationToken);
+    Task<List<CampusX.ViewModel.AdminProductViewModel>> ReadAdminAsync(CampusX.ViewModel.AdminProductQuery query,
+        int offset, int pageSize, CancellationToken cancellationToken);
+    Task<CampusX.ViewModel.AdminProductViewModel?> ReadAdminDetailsAsync(Guid id, CancellationToken cancellationToken);
     List<Product> ReadCatalog(IReadOnlyList<Expression<Func<Product, bool>>> filters,
         Func<IQueryable<Product>, IOrderedQueryable<Product>> order);
 

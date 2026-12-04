@@ -1,0 +1,148 @@
+@model CampusX.ViewModel.AdminStudentDirectoryViewModel
+
+@{
+    ViewData["Title"] = "Students";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-students.css" asp-append-version="true" />
+}
+
+<div class="dashboard-page student-admin">
+    <header class="dashboard-header">
+        <div>
+            <div class="dashboard-breadcrumb"><a asp-controller="Admin" asp-action="Index">Administration</a><span aria-hidden="true">/</span><span>Students</span></div>
+            <h1>Students</h1>
+            <p>Review student accounts, university verification, and listings.</p>
+        </div>
+    </header>
+
+    <form asp-action="Index" method="get" class="student-admin-panel student-filters" aria-label="Filter student accounts">
+        <div class="student-filter-field student-filter-search">
+            <label asp-for="Query.Search">Student name or login email</label>
+            <input asp-for="Query.Search" name="Search" type="search" maxlength="256" placeholder="Search students" />
+        </div>
+        <div class="student-filter-field">
+            <label asp-for="Query.AccountStatus">Account status</label>
+            <select asp-for="Query.AccountStatus" name="AccountStatus">
+                <option value="All">All accounts</option>
+                <option value="Active">Active</option>
+                <option value="Blocked">Blocked</option>
+            </select>
+        </div>
+        <div class="student-filter-field">
+            <label asp-for="Query.Verification">University verification</label>
+            <select asp-for="Query.Verification" name="Verification">
+                <option value="All">All verification states</option>
+                <option value="Verified">Verified</option>
+                <option value="Unverified">Unverified</option>
+            </select>
+        </div>
+        <div class="student-filter-field">
+            <label asp-for="Query.Sort">Sort by</label>
+            <select asp-for="Query.Sort" name="Sort">
+                <option value="Newest">Newest registration</option>
+                <option value="Oldest">Oldest registration</option>
+                <option value="NameAscending">Name A–Z</option>
+                <option value="NameDescending">Name Z–A</option>
+            </select>
+        </div>
+        <div class="student-filter-actions">
+            <button class="student-admin-button student-admin-primary" type="submit">Apply filters</button>
+            <a class="student-admin-button" asp-action="Index">Clear filters</a>
+        </div>
+    </form>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="student-admin-panel student-query-error" role="alert">
+            <h2>Check your search and filters</h2>
+            <div asp-validation-summary="All"></div>
+        </div>
+    }
+    else
+    {
+        <section class="student-admin-panel student-directory" aria-labelledby="student-directory-title">
+            <div class="student-panel-heading">
+                <h2 id="student-directory-title">Student directory</h2>
+                <span>@Model.Total.ToString("N0") @(Model.Total == 1 ? "student" : "students")</span>
+            </div>
+            @if (Model.Students.Count == 0)
+            {
+                <div class="student-empty">
+                    <h3>@(Model.Query.HasFilters ? "No students match your filters" : "No student accounts yet")</h3>
+                    @if (Model.Query.HasFilters)
+                    {
+                        <p>Try a different name or email, or clear the filters.</p>
+                    }
+                </div>
+            }
+            else
+            {
+                <table class="student-table" role="table" aria-labelledby="student-directory-title">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader" scope="col">Student</th>
+                            <th role="columnheader" scope="col">University</th>
+                            <th role="columnheader" scope="col">Account status</th>
+                            <th role="columnheader" scope="col">Listings</th>
+                            <th role="columnheader" scope="col">Registered</th>
+                            <th role="columnheader" scope="col"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody role="rowgroup">
+                        @foreach (var student in Model.Students)
+                        {
+                            <tr role="row">
+                                <th role="rowheader" scope="row">
+                                    <strong>@student.DisplayName</strong>
+                                    <span class="student-secondary">@student.Email</span>
+                                </th>
+                                <td role="cell">
+                                    <span class="student-mobile-label" aria-hidden="true">University</span>
+                                    <span>@student.University</span>
+                                    <span class="student-secondary"><partial name="_VerificationBadge" model="student.IsUniversityVerified" /></span>
+                                </td>
+                                <td role="cell">
+                                    <span class="student-mobile-label" aria-hidden="true">Account status</span>
+                                    <partial name="_AccountStatusBadge" model="student.IsBlocked" />
+                                </td>
+                                <td role="cell">
+                                    <span class="student-mobile-label" aria-hidden="true">Listings</span>
+                                    @student.ProductCount
+                                </td>
+                                <td role="cell">
+                                    <span class="student-mobile-label" aria-hidden="true">Registered</span>
+                                    <time datetime="@student.CreatedAt.ToString("yyyy-MM-dd")">@student.CreatedAt.ToString("dd MMM yyyy")</time>
+                                </td>
+                                <td role="cell">
+                                    <a class="student-admin-button" asp-action="Details" asp-route-id="@student.Id"
+                                       aria-label="View details for @student.DisplayName">View details</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            @if (Model.PageCount > 1)
+            {
+                <nav class="student-pagination" aria-label="Student directory pages">
+                    @if (Model.PageNumber > 1)
+                    {
+                        <a class="student-admin-button" asp-action="Index" asp-route-search="@Model.Query.Search"
+                           asp-route-accountStatus="@Model.Query.AccountStatus" asp-route-verification="@Model.Query.Verification"
+                           asp-route-sort="@Model.Query.Sort" asp-route-pageNumber="@(Model.PageNumber - 1)" rel="prev">Previous</a>
+                    }
+                    <span>Page @Model.PageNumber of @Model.PageCount</span>
+                    @if (Model.PageNumber < Model.PageCount)
+                    {
+                        <a class="student-admin-button" asp-action="Index" asp-route-search="@Model.Query.Search"
+                           asp-route-accountStatus="@Model.Query.AccountStatus" asp-route-verification="@Model.Query.Verification"
+                           asp-route-sort="@Model.Query.Sort" asp-route-pageNumber="@(Model.PageNumber + 1)" rel="next">Next</a>
+                    }
+                </nav>
+            }
+        </section>
+    }
+</div>

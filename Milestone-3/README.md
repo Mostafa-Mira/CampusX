@@ -48,7 +48,9 @@ The default and fallback authorization policies require an authenticated, existi
 
 ### University email verification
 
-Cairo undergraduate verification is enabled. Ain Shams, Alexandria and Helwan remain Coming Soon. Registration still uses Identity and keeps login and university emails separate. The pending page supports sending/resending an eight-digit code, verification and changing the university email. Verified users can manage the address through the University Email navigation entry. Changing it clears verification immediately; one university email can be verified on only one account at a time.
+Cairo undergraduate verification is enabled. Cairo, Ain Shams, and Helwan are selectable through the centralized StudentUniversities registry. Ain Shams and Helwan display **Verification not yet supported** and cannot unlock marketplace access. Alexandria remains disabled. Registration still keeps login and university emails separate. The pending page supports the existing Cairo code workflow and a university selector for an address update. Unsupported selections are rejected without changing the saved verification binding. Changing to another valid Cairo address clears verification immediately.
+
+The reviewed [Ain Shams Engineering service page](https://eng.asu.edu.eg/services/3), [ASU academic email page](https://www.asu.edu.eg/1058/page/academic-email-system), and [Medicine official email page](https://med.asu.edu.eg/home/en/official-email/) establish email services, but do not establish a reliable student-only address rule. The [Helwan academic email page](https://pe-men.helwan.edu.eg/?cat=7) was inaccessible during this review. Faculty domains and sample numeric addresses remain insufficient for enablement.
 
 Codes expire after 10 minutes. SQL-backed reservations enforce a 60-second cooldown and five sends/hour per account and recipient, including failed deliveries. Failed checks are limited to five per 15 minutes across resends, email changes and application restarts. Codes use Identity's salted password hasher plus Data Protection and are consumed once. A database-owned application lock and unique indexes serialize races; SMTP runs outside the lock. Keep the hosting Data Protection key ring persistent and protected across deployments. Do not log codes, message bodies or SMTP secrets.
 
@@ -93,6 +95,30 @@ Use the `CampusX Team Test` profile in Visual Studio for approved shared testers
 For isolated local SQL testing, the separate `--provision-tester` command and `DevelopmentTesterAccess:Enabled` flag support the existing local tester setup. That mode also requires loopback, an explicitly local SQL transport, a private allowlist, and Identity enrollment.
 
 ## Listings and admin operations
+
+### Admin Overview
+
+Open `/Admin` or select **Administration → Overview** in the sidebar. The legacy `/Dashboard` route redirects to `/Admin`. Both routes require the existing Admin policy, which checks the current role, blocking state, and university verification. Development Team Tester access is reserved for Students and does not satisfy the Admin policy.
+
+The overview shows six database totals and two Marketplace Health ratios. Active users counts unblocked accounts. Listing totals exclude removed products. Reports appear as a pending count.
+
+### Reports
+
+Eligible Students can select **Report product** or **Report seller** on Product Details, enter a reason, and confirm submission. The authenticated account supplies the reporter identity. Admins use **Administration → Reports** to filter Pending/Reviewed reports, inspect details, and confirm review. Reviewing updates only the report status. Links to existing product and student management support separate moderation.
+
+### Role Management
+
+Eligible Admins use **Administration → Roles** at `/Admin/Roles` to search accounts and confirm promotion or demotion. Promotion requires an unblocked, university-verified Student. Self-changes, stale role submissions, and last-Admin demotion are rejected. Role mutations use a transaction-owned SQL application lock and preserve account data. Existing sessions receive the current permissions on their next protected request. Student Management continues to exclude Admin accounts.
+
+### Admin Product Management
+
+Select **Administration → Products** or open `/Admin/Products` to search, filter, sort, and page all listings, including removed records. Product review is at `/Admin/Products/{id}`. Confirmed, antiforgery-protected removal uses `POST /Admin/Products/{id}/remove` in every environment. These routes require the Admin policy and use ProductBL and IProductRepository. Soft removal preserves reports, promotions, and ownership. Removed records stay excluded from ordinary marketplace queries.
+
+### Admin Student Management
+
+Select **Administration → Students** or open `/Admin/Students`. Search by name or login email, filter separately by account status and university verification, and sort by name or registration date. Select **View details** to review the account and accessible listings, or to block or unblock the student. Every action requires a verified, unblocked Admin. Blocking denies the student's next protected request. Unblocking preserves the existing university-verification requirement, and both actions preserve listings and ownership.
+
+`AdminStudentsController` calls `AdminStudentBL`, which uses the scoped `IAdminStudentRepository` for SQL filtering, sorting, paging, and projections. The views receive student details and listing summaries.
 
 ### Product CRUD lifecycle
 

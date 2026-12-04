@@ -1,23 +1,12 @@
-using CampusX.Models;
+using CampusX.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusX.Controllers;
 
-[AllowAnonymous]
+[Authorize(Policy = MarketplaceAccessPolicies.Admin)]
 public class DashboardController : Controller
 {
-    private readonly AdminDashboardBL _dashboardBL;
-
-    public DashboardController(AdminDashboardBL dashboardBL)
-    {
-        _dashboardBL = dashboardBL;
-    }
-
     [HttpGet]
-    public async Task<IActionResult> Index()
-    {
-        var viewModel = await _dashboardBL.GetPublicOverviewAsync();
-        return View(viewModel);
-    }
+    public IActionResult Index() => RedirectToAction(nameof(AdminController.Index), "Admin");
 }

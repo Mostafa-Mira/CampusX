@@ -1,6 +1,9 @@
 using CampusX.Data.DbContexts;
 using CampusX.Enums;
 using Microsoft.EntityFrameworkCore;
+using CampusX.Data.Repositories;
+using CampusX.Services;
+using CampusX.ViewModel;
 
 namespace CampusX.Models;
 
@@ -8,7 +11,34 @@ public class ReportBL
 {
     private readonly CampusXDbContext _context;
 
-    public ReportBL(CampusXDbContext context) => _context = context;
+    private readonly IReportRepository _reports;
+    private readonly DevelopmentTesterAccess _testers;
+    public ReportBL(CampusXDbContext context, IReportRepository reports, DevelopmentTesterAccess testers)
+    {
+        _context = context;
+        _reports = reports;
+        _testers = testers;
+    }
+
+    public async Task<AdminReportDirectoryViewModel> GetDirectoryAsync(ReportQuery query, CancellationToken cancellationToken)
+    {
+        var total = await _reports.CountAsync(query, cancellationToken);
+        var pages = Math.Max(1, (int)Math.Ceiling(total / 20d));
+        var page = Math.Clamp(query.PageNumber, 1, pages);
+        return new(query, await _reports.ReadPageAsync(query, (page - 1) * 20, 20, cancellationToken), total, page, pages);
+    }
+
+    public Task<AdminReportViewModel?> GetDetailsAsync(Guid id, CancellationToken cancellationToken) =>
+        _reports.FindAsync(id, cancellationToken);
+
+    public async Task<ReportSubmissionViewModel?> PrepareAsync(Guid reporterId, ReportTargetType type, Guid id,
+        SubmitReportViewModel input, CancellationToken cancellationToken)
+    {
+        if (!Enum.IsDefined(type) || (type == ReportTargetType.User && id == reporterId))
+            return null;
+        var name = await _reports.TargetNameAsync(type, id, cancellationToken);
+        return name is null ? null : new(type, id, name, input);
+    }
 
     public Report AddForProduct(Guid reporterId, Guid productId, string reason)
     {
@@ -59,17 +89,15 @@ public class ReportBL
     public void Handle(Guid adminId, Guid reportId)
     {
         ApplicationUserBL.RequireEligibleAdmin(_context, adminId);
-        var report = _context.Reports.Find(reportId)
-            ?? throw new InvalidOperationException("Report not found.");
-        report.Review(ReportStatus.Reviewed);
-        _context.SaveChanges();
+        var updated = _context.Reports.Where(report => report.Id == reportId && report.Status == ReportStatus.Pending)
+            .ExecuteUpdate(update => update.SetProperty(report => report.Status, ReportStatus.Reviewed));
+        if (updated == 0 && !_context.Reports.Any(report => report.Id == reportId))
+            throw new InvalidOperationException("Report not found.");
     }
 
     private void RequireReporter(Guid reporterId, string reason)
     {
-        var reporter = _context.ApplicationUsers.Find(reporterId);
-        if (reporter?.Role != UserRole.Student || reporter.IsBlocked)
-            throw new UnauthorizedAccessException("An active student account is required.");
+        ApplicationUserBL.RequireEligibleRole(_context, reporterId, UserRole.Student, _testers);
         if (string.IsNullOrWhiteSpace(reason))
             throw new ArgumentException("A reason is required.", nameof(reason));
     }

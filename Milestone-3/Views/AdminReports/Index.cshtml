@@ -1,0 +1,40 @@
+@model CampusX.ViewModel.AdminReportDirectoryViewModel
+@{ ViewData["Title"] = "Reports"; }
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-students.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reports.css" asp-append-version="true" />
+}
+<div class="dashboard-page student-admin">
+    <header class="dashboard-header"><div><div class="dashboard-breadcrumb"><a asp-controller="Admin" asp-action="Index">Administration</a><span aria-hidden="true">/</span><span>Reports</span></div><h1>Reports</h1><p>Review reports about products and users.</p></div></header>
+    <form asp-action="Index" method="get" class="student-admin-panel student-filter-actions">
+        <label for="report-status">Report status</label>
+        <select id="report-status" name="Status"><option value="">All reports</option>
+            @foreach (var status in Enum.GetValues<CampusX.Enums.ReportStatus>()) { <option value="@status" selected="@(status == Model.Query.Status)">@status</option> }
+        </select>
+        <button class="student-admin-button student-admin-primary">Apply filters</button><a class="student-admin-button" asp-action="Index">Clear filters</a>
+    </form>
+    <section class="student-admin-panel">
+        <div class="student-panel-heading"><h2>Report directory</h2><span>@Model.Total reports</span></div>
+        @if (Model.Reports.Count == 0) { <p class="student-empty">@(Model.Query.Status.HasValue ? "No reports match this status." : "No reports submitted yet.")</p> }
+        else {
+            <table class="student-table" role="table"><caption class="visually-hidden">Submitted reports</caption>
+                <thead role="rowgroup"><tr role="row"><th scope="col">Target</th><th scope="col">Reason</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Review</th></tr></thead>
+                <tbody role="rowgroup">
+                @foreach(var report in Model.Reports) {
+                    <tr role="row"><th scope="row">@report.TargetName<span class="student-secondary">@report.TargetType</span></th>
+                        <td><span class="student-mobile-label" aria-hidden="true">Reason</span>@report.ReasonSummary</td><td><span class="student-mobile-label" aria-hidden="true">Status</span><partial name="_StatusBadge" model="report.Status" /></td>
+                        <td><span class="student-mobile-label" aria-hidden="true">Submitted</span>@report.CreatedAt.ToString("dd MMM yyyy")</td><td><a class="student-admin-button" asp-action="Details" asp-route-id="@report.Id">Review report<span class="visually-hidden"> about @report.TargetName</span></a></td></tr>
+                }
+                </tbody>
+            </table>
+        }
+        @if(Model.PageCount > 1) {
+            <nav class="student-pagination" aria-label="Report pages">
+                @if(Model.PageNumber > 1) { <a class="student-admin-button" asp-action="Index" asp-route-status="@Model.Query.Status" asp-route-pageNumber="@(Model.PageNumber-1)">Previous</a> }
+                <span>Page @Model.PageNumber of @Model.PageCount</span>
+                @if(Model.PageNumber < Model.PageCount) { <a class="student-admin-button" asp-action="Index" asp-route-status="@Model.Query.Status" asp-route-pageNumber="@(Model.PageNumber+1)">Next</a> }
+            </nav>
+        }
+    </section>
+</div>

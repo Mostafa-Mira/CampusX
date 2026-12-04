@@ -57,23 +57,32 @@
             <p class="field-help">Changing this address removes verification and marketplace access until you verify the new email.</p>
             <form asp-action="ChangeUniversityEmail" method="post">
                 <div class="login-field">
-                    <label for="new-university-email">New Cairo University student email</label>
+                    <label for="verification-university">University</label>
+                    <select id="verification-university" name="University" required>
+                        @foreach (var entry in CampusX.Models.StudentUniversities.Registry)
+                        {
+                            <option value="@entry.Name" selected="@(entry.Name == Model.University)" disabled="@(!entry.Selectable)">@(entry.VerificationSupported ? entry.Name : entry.Name + " — Verification not yet supported")</option>
+                        }
+                    </select>
+                </div>
+                <div class="login-field">
+                    <label for="new-university-email">New university student email</label>
                     <input id="new-university-email" type="email" name="UniversityEmail" maxlength="256"
                            autocomplete="section-university email" autocapitalize="none" spellcheck="false" required
-                           placeholder="14-digit student code@@stud.cu.edu.eg" aria-describedby="new-email-help" />
-                    <small class="field-help" id="new-email-help">14 digits followed by @@stud.cu.edu.eg. Your login email and password stay unchanged.</small>
+                           placeholder="name@@approved-university-domain" aria-describedby="new-email-help" />
+                    <small class="field-help" id="new-email-help">@CampusX.Models.StudentUniversities.DomainGuidance</small>
                 </div>
                 <button type="submit" class="btn-cancel-custom">Update University Email</button>
             </form>
         </details>
         <p class="account-switch"><a asp-action="Settings">Account settings</a></p>
         <div class="verification-universities">
-            <span class="section-eyebrow">SUPPORTED UNIVERSITIES</span>
+            <span class="section-eyebrow">UNIVERSITY VERIFICATION SUPPORT</span>
             <ul>
-                <li>Cairo University <span>Undergraduates</span></li>
+                <li>Cairo University <span>stud.cu.edu.eg</span></li>
                 @foreach (var university in CampusX.Models.StudentUniversities.Names.Where(name => name != CampusX.Models.StudentUniversities.Cairo))
                 {
-                    <li class="is-disabled">@university <span>Coming Soon</span></li>
+                    <li>@university <span>@(CampusX.Models.StudentUniversities.SupportsVerification(university) ? string.Join(", ", CampusX.Models.StudentUniversities.Registry.First(entry => entry.Name == university).Domains) : "Verification not yet supported")</span></li>
                 }
             </ul>
         </div>

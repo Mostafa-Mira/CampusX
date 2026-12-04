@@ -15,7 +15,12 @@ internal static class CampusXServiceCollectionExtensions
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ReportBL>();
+        services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<AdminDashboardBL>();
+        services.AddScoped<AdminStudentBL>();
+        services.AddScoped<AdminRoleBL>();
+        services.AddScoped<IAdminRoleRepository, AdminRoleRepository>();
+        services.AddScoped<IAdminStudentRepository, AdminStudentRepository>();
         services.AddScoped<ContactInquiryBL>();
 
         services.Configure<EmailSmtpOptions>(configuration.GetSection(EmailSmtpOptions.SectionName));
