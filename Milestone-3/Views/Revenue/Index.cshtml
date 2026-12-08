@@ -11,7 +11,14 @@
             <h1 id="revenue-title">Credits &amp; Promotions</h1>
             <p>Choose a one-time credit package to promote your available products. No recurring subscription is charged.</p>
         </div>
-        <div class="credit-balance"><span>Available credits</span><strong>@Model.AvailableCredits</strong></div>
+        @if (Model.IsAdminReadOnly)
+        {
+            <div class="credit-balance"><span>Access</span><strong>Admin view</strong></div>
+        }
+        else
+        {
+            <div class="credit-balance"><span>Available credits</span><strong>@Model.AvailableCredits</strong></div>
+        }
     </div>
 
     @if (TempData["RevenueSuccess"] is string success)
@@ -25,7 +32,11 @@
 
     <section class="revenue-section" aria-labelledby="packages-title">
         <h2 id="packages-title">Buy promotion credits</h2>
-        <p class="revenue-help">Payments are simulated in development. Unused credits do not expire.</p>
+        <p class="revenue-help">@(Model.StripeEnabled ? "Secure one-time checkout powered by Stripe. Unused credits do not expire." : Model.SimulatedPaymentsEnabled ? "Development payments are simulated. Configure Stripe keys to enable hosted checkout. Unused credits do not expire." : "Payments are temporarily unavailable. Unused credits do not expire.")</p>
+        @if (Model.IsAdminReadOnly)
+        {
+            <p class="revenue-help">Admin access is read-only. A student account is required to buy or use promotion credits.</p>
+        }
         <div class="package-grid">
             @foreach (var package in Model.Packages)
             {
@@ -33,14 +44,19 @@
                     <h3>@package.Package</h3>
                     <strong>@package.Credits credits</strong>
                     <p>@package.Price.ToString("N2") EGP</p>
-                    <form asp-action="Purchase" method="post">
-                        <button name="package" value="@package.Package" type="submit" class="btn-save-custom">Buy credits</button>
-                    </form>
+                    @if (!Model.IsAdminReadOnly)
+                    {
+                        <form asp-action="Purchase" method="post">
+                            <button name="package" value="@package.Package" type="submit" class="btn-save-custom" disabled="@(!Model.StripeEnabled && !Model.SimulatedPaymentsEnabled)">@(Model.StripeEnabled ? "Pay with Stripe" : "Buy credits")</button>
+                        </form>
+                    }
                 </article>
             }
         </div>
     </section>
 
+    @if (!Model.IsAdminReadOnly)
+    {
     <section class="revenue-section" aria-labelledby="promote-title">
         <h2 id="promote-title">Promote your products</h2>
         <p class="revenue-help">One credit promotes one Available product. Active promotions cannot be extended.</p>
@@ -74,6 +90,6 @@
             </div>
         }
     </section>
+    }
 
-    <p class="revenue-commission">Seller commission: @Model.CommissionRatePercent.ToString("N2")% of a completed sale. Collection begins only when verified payments are available.</p>
 </section>

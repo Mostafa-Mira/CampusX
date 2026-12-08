@@ -3,6 +3,8 @@ using CampusX.Data.Development;
 using CampusX.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using Stripe;
+
 
 var provisionTester = args.Contains(DevelopmentTesterProvisioner.Command, StringComparer.Ordinal);
 var provisionSharedTester = args.Contains(DevelopmentTesterProvisioner.SharedCommand, StringComparer.Ordinal);
@@ -11,6 +13,7 @@ if (provisionTester && provisionSharedTester)
 
 var builder = WebApplication.CreateBuilder(args.Where(arg => arg != DevelopmentTesterProvisioner.Command &&
     arg != DevelopmentTesterProvisioner.SharedCommand).ToArray());
+StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
 var (sharedTesterMode, sharedTesterConnection) =
     builder.ConfigureCampusXTeamTester(provisionTester || provisionSharedTester);
 

@@ -35,6 +35,7 @@ internal static class CampusXServiceCollectionExtensions
 
         services.Configure<RevenueOptions>(configuration.GetSection(RevenueOptions.SectionName));
         services.AddScoped<IPaymentProvider, SimulatedPaymentProvider>();
+        services.AddScoped<StripeCheckoutService>();
         services.AddScoped<RevenueBL>();
     }
 

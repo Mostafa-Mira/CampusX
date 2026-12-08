@@ -4,12 +4,14 @@ using CampusX.Options;
 using CampusX.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Microsoft.Data.SqlClient;
 using System.Data;
 
 namespace CampusX.Models;
 
 public sealed record CommissionQuote(decimal SalePrice, decimal CommissionAmount, decimal SellerProceeds);
 public sealed record RevenueProductSummary(Guid Id, string Name, decimal Price, DateTime? PromotionExpiresAt);
+public sealed record PromotionPackageDetails(int Credits, decimal Amount);
 
 public class RevenueBL
 {
@@ -51,6 +53,69 @@ public class RevenueBL
         };
         _context.PromotionCreditPurchases.Add(purchase);
         _context.SaveChanges();
+        return purchase;
+    }
+
+    public PromotionPackageDetails GetPackagePurchaseDetails(Guid buyerId, PromotionPackage package)
+    {
+        ApplicationUserBL.RequireEligibleRole(_context, buyerId, UserRole.Student, _testerAccess);
+        var (credits, amount) = GetPackage(package);
+        return new PromotionPackageDetails(credits, amount);
+    }
+
+    public PromotionCreditPurchase RecordPaidStripePurchase(string sessionId,
+        IReadOnlyDictionary<string, string> metadata, long? amountTotal, string currency, string paymentStatus)
+    {
+        if (metadata is null || string.IsNullOrWhiteSpace(sessionId) || sessionId.Length > 128 ||
+            !sessionId.StartsWith("cs_", StringComparison.Ordinal) ||
+            paymentStatus != "paid" || !string.Equals(currency, "egp", StringComparison.OrdinalIgnoreCase) ||
+            amountTotal is null || !metadata.TryGetValue("buyer_id", out var buyerText) ||
+            !Guid.TryParse(buyerText, out var buyerId) ||
+            !metadata.TryGetValue("package", out var packageText) ||
+            !int.TryParse(packageText, System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var packageValue) ||
+            !Enum.IsDefined(typeof(PromotionPackage), packageValue))
+            throw new InvalidOperationException("The Stripe payment details could not be verified.");
+
+        var package = (PromotionPackage)packageValue;
+        if (!_context.Users.Any(user => user.Id == buyerId))
+            throw new InvalidOperationException("The Stripe payment account could not be verified.");
+        var (credits, amount) = GetPackage(package);
+        var expectedMinorUnits = checked((long)decimal.Round(amount * 100m, 0, MidpointRounding.AwayFromZero));
+        if (amountTotal.Value != expectedMinorUnits ||
+            !metadata.TryGetValue("credits", out var creditsText) || creditsText != credits.ToString(
+                System.Globalization.CultureInfo.InvariantCulture) ||
+            !metadata.TryGetValue("amount", out var amountText) || amountText != amount.ToString("0.00",
+                System.Globalization.CultureInfo.InvariantCulture))
+            throw new InvalidOperationException("The Stripe payment amount does not match the selected package.");
+
+        using var transaction = _context.Database.BeginTransaction(IsolationLevel.Serializable);
+        var lockResult = new SqlParameter("@result", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        var resourceParameter = new SqlParameter("@resource", $"CampusX.Stripe.{sessionId}");
+        _context.Database.ExecuteSqlRaw(
+            "EXEC @result = sys.sp_getapplock @Resource = @resource, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000",
+            lockResult, resourceParameter);
+        if (lockResult.Value is not int result || result < 0)
+            throw new InvalidOperationException("The payment is being processed. Stripe can retry the notification.");
+
+        var existing = _context.PromotionCreditPurchases.SingleOrDefault(purchase => purchase.ProviderReference == sessionId);
+        if (existing is not null)
+        {
+            transaction.Commit();
+            return existing;
+        }
+
+        var purchase = new PromotionCreditPurchase
+        {
+            BuyerId = buyerId,
+            Package = package,
+            CreditsPurchased = credits,
+            Amount = amount,
+            ProviderReference = sessionId
+        };
+        _context.PromotionCreditPurchases.Add(purchase);
+        _context.SaveChanges();
+        transaction.Commit();
         return purchase;
     }
 
