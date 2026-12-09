@@ -137,7 +137,7 @@ public partial class UniversityEmailVerificationBL
         if (!eligible)
             model.Notice = StudentUniversities.SupportsVerification(model.University)
                 ? "Enter an official email matching your selected university. " + StudentUniversities.DomainGuidance
-                : "Verification not yet supported for your selected university. Marketplace access requires successful university verification.";
+                : "Select a supported university and update your university email to continue.";
         return model;
     }
 
@@ -278,7 +278,7 @@ public partial class UniversityEmailVerificationBL
         if (!StudentUniversities.IsSelectable(university))
             return (false, "Select a university from the list.");
         if (!StudentUniversities.SupportsVerification(university))
-            return (false, "Verification not yet supported for the selected university.");
+            return (false, "Select a supported university.");
         if (!StudentUniversities.MatchesApprovedEmail(university, email))
             return (false, "Enter an approved email matching the selected university.");
         await using var transaction = await BeginMutationAsync();

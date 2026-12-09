@@ -3,7 +3,6 @@ using CampusX.Models;
 using CampusX.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusX.Controllers;
@@ -20,23 +19,21 @@ public sealed class ProductsDeleteController : Controller
         _environment = environment;
     }
 
-    [HttpPost("{id:guid}/delete")]
+    [HttpPost("/products/{id:guid}/delete")]
     [Authorize(Policy = MarketplaceAccessPolicies.Student)]
     [ValidateAntiForgeryToken]
     public IActionResult Delete([FromRoute] Guid id) =>
-        RemoveListing(id, _productBL.Delete, "Product deleted successfully.");
+        RemoveListing(id, _productBL.Delete, "Product deleted successfully.", "MyProducts");
 
     [HttpPost("{id:guid}/remove")]
     [Authorize(Policy = MarketplaceAccessPolicies.Admin)]
     [ValidateAntiForgeryToken]
-    public IActionResult Remove([FromRoute] Guid id) =>
-        RemoveListing(id, _productBL.RemoveByAdmin, "Product removed from the marketplace.");
+    public IActionResult Remove([FromRoute] Guid id) => _environment.IsDevelopment()
+        ? RemoveListing(id, _productBL.RemoveByAdmin, "Product removed from the marketplace.", "Home")
+        : NotFound();
 
-    private IActionResult RemoveListing(Guid id, Action<Guid, Guid> remove, string successMessage)
+    private IActionResult RemoveListing(Guid id, Action<Guid, Guid> remove, string successMessage, string destination)
     {
-        if (!_environment.IsDevelopment())
-            return NotFound();
-
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Forbid();
 
@@ -57,12 +54,6 @@ public sealed class ProductsDeleteController : Controller
         {
             return NotFound();
         }
-        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 547 })
-        {
-            TempData["ProductError"] = "This listing has related marketplace activity and could not be deleted.";
-            return RedirectToAction("Details", "Home", new { id });
-        }
-
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Index", destination);
     }
 }

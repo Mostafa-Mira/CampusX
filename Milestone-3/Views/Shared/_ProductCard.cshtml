@@ -19,6 +19,14 @@
         <div class="product-body">
             <div class="product-card-badges">
                 <span class="product-category">@Model.CategoryName</span>
+                @if (Model.Condition.HasValue)
+                {
+                    <span class="product-category">@Html.DisplayFor(model => model.Condition)</span>
+                }
+                @if (Model.IsSold)
+                {
+                    <span class="product-status">Sold</span>
+                }
                 @if (!string.IsNullOrWhiteSpace(Model.College))
                 {
                     <span class="product-college">@Model.College</span>
@@ -39,6 +47,10 @@
             <a class="product-phone-link" href="tel:@Model.PhoneNumber" aria-label="Call seller at @Model.PhoneNumber">
                 <span aria-hidden="true">☎︎</span> @Model.PhoneNumber
             </a>
+        }
+        @if (Model.CanFavorite)
+        {
+            <partial name="_FavoriteButton" model="(Model.Id, Model.IsFavorite)" />
         }
         <a class="product-details-link" asp-controller="Home" asp-action="Details" asp-route-id="@Model.Id">View details <span aria-hidden="true">→</span></a>
     </div>

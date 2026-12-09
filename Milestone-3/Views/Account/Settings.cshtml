@@ -1,4 +1,7 @@
 @model CampusX.ViewModel.AccountSettingsViewModel
+@using CampusX.Services
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
 @{
     ViewData["Title"] = "Account settings";
 }
@@ -6,11 +9,19 @@
 <section class="login-panel" aria-labelledby="account-settings-title">
     <div class="login-card account-settings-card">
         <h1 id="account-settings-title">Account settings</h1>
-        <p>Manage how you sign in and verify your student account.</p>
+        <p>Manage your profile, sign-in, and university email.</p>
 
         @if (TempData["AccountMessage"] is string message)
         {
             <p class="account-success" role="status">@message</p>
+        }
+
+        @if ((await Authorization.AuthorizeAsync(User, MarketplaceAccessPolicies.Student)).Succeeded)
+        {
+            <div class="verification-address">
+                <span>Marketplace profile</span>
+                <a asp-action="EditProfile">Edit full name</a>
+            </div>
         }
 
         <div class="verification-address">

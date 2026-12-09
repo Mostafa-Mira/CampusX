@@ -23,7 +23,8 @@ public partial class ProductBL
     }
 
     public List<Product> GetAvailable(string? name = null, Guid? categoryId = null,
-        decimal? minPrice = null, decimal? maxPrice = null, string? sortBy = null)
+        decimal? minPrice = null, decimal? maxPrice = null, string? sortBy = null,
+        string? university = null, ProductCondition? condition = null, Guid? favoriteUserId = null)
     {
         if (minPrice < 0 || maxPrice < 0 || (minPrice.HasValue && maxPrice < minPrice))
             throw new ArgumentException("Invalid price range.");
@@ -43,6 +44,22 @@ public partial class ProductBL
             filters.Add(product => product.Price >= minPrice.Value);
         if (maxPrice.HasValue)
             filters.Add(product => product.Price <= maxPrice.Value);
+        if (!string.IsNullOrWhiteSpace(university))
+        {
+            var entry = StudentUniversities.Registry.FirstOrDefault(item =>
+                item.VerificationSupported && item.Name == university)
+                ?? throw new ArgumentException("Select a supported university.");
+            var domains = entry.Domains;
+            filters.Add(product => product.Seller.UniversityEmailConfirmed
+                && product.Seller.UniversityEmail != null
+                && product.Seller.VerifiedUniversityEmail != null
+                && product.Seller.VerifiedUniversityEmail == product.Seller.UniversityEmail.Trim().ToLower()
+                && domains.Contains(product.Seller.VerifiedUniversityEmail.Substring(
+                    product.Seller.VerifiedUniversityEmail.IndexOf("@") + 1)));
+        }
+        ValidateCondition(condition);
+        if (condition.HasValue)
+            filters.Add(product => product.Condition == condition.Value);
 
         return _products.ReadCatalog(filters, products =>
         {
@@ -61,11 +78,31 @@ public partial class ProductBL
                 _ => featuredFirst.ThenByDescending(activePromotionDate)
                     .ThenByDescending(product => product.CreatedAt)
             };
-        });
+        }, favoriteUserId);
     }
 
-    public Product? GetById(Guid id) =>
-        _products.ReadDetails(product => product.Id == id && !product.IsDeleted);
+    public Product? GetById(Guid id, Guid? favoriteUserId = null) =>
+        _products.ReadDetails(product => product.Id == id && !product.IsDeleted, favoriteUserId);
+
+    public List<Product> GetFavorites(Guid studentId)
+    {
+        ApplicationUserBL.RequireEligibleRole(_context, studentId, UserRole.Student, _testerAccess);
+        return _products.ReadCatalog(
+            [product => !product.IsDeleted && product.Favorites.Any(favorite => favorite.UserId == studentId)],
+            products => products.OrderByDescending(product => product.CreatedAt), studentId);
+    }
+
+    public Task SetFavoriteAsync(Guid studentId, Guid productId, bool save, CancellationToken cancellationToken)
+    {
+        ApplicationUserBL.RequireEligibleRole(_context, studentId, UserRole.Student, _testerAccess);
+        if (!save)
+            return _products.RemoveFavoriteAsync(studentId, productId, cancellationToken);
+
+        var product = GetExistingProduct(productId);
+        if (product.Status != ProductStatus.Available)
+            throw new InvalidOperationException("Only available products can be saved.");
+        return _products.AddFavoriteAsync(studentId, productId, cancellationToken);
+    }
 
     public List<Product> GetBySeller(Guid sellerId) =>
         _products.ReadSellerListings(product => product.SellerId == sellerId && !product.IsDeleted,
@@ -75,6 +112,7 @@ public partial class ProductBL
     {
         ApplicationUserBL.RequireEligibleRole(_context, studentId, UserRole.Student, _testerAccess);
         ValidateNameAndPrice(product.Name, product.Price);
+        ValidateCondition(product.Condition);
         var category = await GetOrCreateCategoryAsync(categoryName);
         product.CategoryId = category.Id;
         product.SellerId = studentId;
@@ -93,10 +131,12 @@ public partial class ProductBL
         // Find returns the tracked listing loaded by the form action, preserving the concurrency tokens.
         var product = RequireEditableProduct(studentId, await _products.FindAsync(productId));
         ValidateNameAndPrice(changes.Name, changes.Price);
+        ValidateCondition(changes.Condition);
         var category = await GetOrCreateCategoryAsync(categoryName);
         product.UpdateDetails(changes.Name, changes.Description, changes.Price, changes.ImageUrl, category.Id);
         product.College = NormalizeCollege(changes.College);
         product.PhoneNumber = changes.PhoneNumber;
+        product.Condition = changes.Condition;
         await _products.SaveChangesAsync();
     }
 
@@ -128,6 +168,7 @@ public partial class ProductBL
     {
         ApplicationUserBL.RequireEligibleRole(_context, studentId, UserRole.Student, _testerAccess);
         ValidateDetails(product.Name, product.Price, product.CategoryId);
+        ValidateCondition(product.Condition);
         product.SellerId = studentId;
         product.Status = ProductStatus.Available;
         product.IsDeleted = false;
@@ -155,7 +196,7 @@ public partial class ProductBL
     public void Delete(Guid studentId, Guid productId)
     {
         var product = GetOwnedProduct(studentId, productId);
-        _products.Remove(product);
+        product.IsDeleted = true;
         _products.SaveChanges();
     }
 
@@ -201,5 +242,11 @@ public partial class ProductBL
             throw new ArgumentException("Product name is required.", nameof(name));
         if (price < 0)
             throw new ArgumentOutOfRangeException(nameof(price));
+    }
+
+    private static void ValidateCondition(ProductCondition? condition)
+    {
+        if (condition is ProductCondition value && !Enum.IsDefined(value))
+            throw new ArgumentException("Select a valid product condition.");
     }
 }

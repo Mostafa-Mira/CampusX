@@ -1,0 +1,10 @@
+@model (Guid ProductId, bool IsFavorite)
+
+<form asp-controller="Favorites" asp-action="Set" asp-route-id="@Model.ProductId" method="post" class="favorite-form">
+    <input type="hidden" name="save" value="@(!Model.IsFavorite ? "true" : "false")" />
+    <input type="hidden" name="returnUrl" value="@($"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}")" />
+    <button type="submit" class="favorite-button @(Model.IsFavorite ? "is-saved" : null)">
+        <span aria-hidden="true">@(Model.IsFavorite ? "♥" : "♡")</span>
+        <span class="favorite-label">@(Model.IsFavorite ? "Remove favorite" : "Save favorite")</span>
+    </button>
+</form>

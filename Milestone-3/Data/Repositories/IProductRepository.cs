@@ -10,9 +10,9 @@ public interface IProductRepository
         int offset, int pageSize, CancellationToken cancellationToken);
     Task<CampusX.ViewModel.AdminProductViewModel?> ReadAdminDetailsAsync(Guid id, CancellationToken cancellationToken);
     List<Product> ReadCatalog(IReadOnlyList<Expression<Func<Product, bool>>> filters,
-        Func<IQueryable<Product>, IOrderedQueryable<Product>> order);
+        Func<IQueryable<Product>, IOrderedQueryable<Product>> order, Guid? favoriteUserId = null);
 
-    Product? ReadDetails(Expression<Func<Product, bool>> matches);
+    Product? ReadDetails(Expression<Func<Product, bool>> matches, Guid? favoriteUserId = null);
 
     List<Product> ReadSellerListings(Expression<Func<Product, bool>> matches,
         Expression<Func<Product, DateTime>> newestFirst);
@@ -22,7 +22,8 @@ public interface IProductRepository
     Task<Product?> FindWithCategoryAsync(Guid id);
 
     void Add(Product product);
-    void Remove(Product product);
+    Task AddFavoriteAsync(Guid userId, Guid productId, CancellationToken cancellationToken);
+    Task RemoveFavoriteAsync(Guid userId, Guid productId, CancellationToken cancellationToken);
     void SaveChanges();
     Task SaveChangesAsync();
 }

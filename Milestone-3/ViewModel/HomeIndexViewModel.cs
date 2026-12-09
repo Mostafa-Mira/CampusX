@@ -1,5 +1,7 @@
 ﻿using CampusX.Models;
 
+using CampusX.Enums;
+
 namespace CampusX.ViewModels
 {
     public class HomeIndexViewModel
@@ -14,6 +16,10 @@ namespace CampusX.ViewModels
         public string? SearchTerm { get; set; }
 
         public Guid? CategoryId { get; set; }
+
+        public string? University { get; set; }
+
+        public ProductCondition? Condition { get; set; }
 
         public decimal? MinPrice { get; set; }
 

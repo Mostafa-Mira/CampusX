@@ -44,10 +44,10 @@
                     <h3>@package.Package</h3>
                     <strong>@package.Credits credits</strong>
                     <p>@package.Price.ToString("N2") EGP</p>
-                    @if (!Model.IsAdminReadOnly)
+                    @if (!Model.IsAdminReadOnly && (Model.StripeEnabled || Model.SimulatedPaymentsEnabled))
                     {
                         <form asp-action="Purchase" method="post">
-                            <button name="package" value="@package.Package" type="submit" class="btn-save-custom" disabled="@(!Model.StripeEnabled && !Model.SimulatedPaymentsEnabled)">@(Model.StripeEnabled ? "Pay with Stripe" : "Buy credits")</button>
+                            <button name="package" value="@package.Package" type="submit" class="btn-save-custom">@(Model.StripeEnabled ? "Pay with Stripe" : "Buy credits")</button>
                         </form>
                     }
                 </article>

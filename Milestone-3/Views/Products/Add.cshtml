@@ -1,4 +1,5 @@
 @model CampusX.ViewModel.AddProductViewModel
+@using CampusX.Enums
 @{
     ViewData["Title"] = "Add New Product";
 }
@@ -36,11 +37,18 @@
             </div>
             <div class="form-field">
                 <label asp-for="Category" for="categorySelect"></label>
-                <select asp-for="Category" id="categorySelect" class="form-control-custom">
+                <select asp-for="Category" id="categorySelect" class="form-control-custom" data-selected="@Model?.Category">
                     <option value="">-- Select Category --</option>
                 </select>
                 <span asp-validation-for="Category"></span>
             </div>
+        </div>
+        <div class="form-field">
+            <label asp-for="Condition"></label>
+            <select asp-for="Condition" asp-items="Html.GetEnumSelectList<ProductCondition>()" class="form-control-custom">
+                <option value="">Not specified</option>
+            </select>
+            <span asp-validation-for="Condition"></span>
         </div>
         <div class="form-field">
             <label asp-for="PhoneNumber">Contact Phone Number</label>
@@ -82,7 +90,7 @@
         const collegeSelect = document.getElementById("collegeSelect");
         const categorySelect = document.getElementById("categorySelect");
 
-        function updateCategories() {
+        function updateCategories(selectedCategory) {
             const selectedCollege = collegeSelect.value;
             categorySelect.innerHTML = '<option value="">-- Select Category --</option>';
 
@@ -100,19 +108,23 @@
                 availableCategories = Array.from(allCatsSet);
             }
 
+            if (selectedCategory && !availableCategories.includes(selectedCategory)) {
+                availableCategories.push(selectedCategory);
+            }
             availableCategories.forEach(category => {
                 const option = document.createElement("option");
                 option.value = category;
                 option.textContent = category;
+                option.selected = category === selectedCategory;
                 categorySelect.appendChild(option);
             });
         }
 
         // تشغيل الفلترة أول ما الصفحة تفتح
-        updateCategories();
+        updateCategories(categorySelect.dataset.selected);
 
         // تحديث الأقسام فور تغيير اختيار الكلية
-        collegeSelect.addEventListener("change", updateCategories);
+        collegeSelect.addEventListener("change", () => updateCategories());
 
         // عداد الحروف للوصف
         const descInput = document.getElementById("productDescription");

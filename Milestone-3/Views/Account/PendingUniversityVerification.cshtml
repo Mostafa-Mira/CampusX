@@ -52,16 +52,17 @@
                 </form>
             }
         }
-        <details class="verification-change">
+        <details class="verification-change" open="@(!Model.IsConfirmed && !Model.IsEligible)">
             <summary>@(Model.IsConfirmed ? "Change university email" : "Use a different university email")</summary>
             <p class="field-help">Changing this address removes verification and marketplace access until you verify the new email.</p>
             <form asp-action="ChangeUniversityEmail" method="post">
                 <div class="login-field">
                     <label for="verification-university">University</label>
                     <select id="verification-university" name="University" required>
-                        @foreach (var entry in CampusX.Models.StudentUniversities.Registry)
+                        <option value="">Select your university</option>
+                        @foreach (var entry in StudentUniversities.Registry.Where(entry => entry.VerificationSupported))
                         {
-                            <option value="@entry.Name" selected="@(entry.Name == Model.University)" disabled="@(!entry.Selectable)">@(entry.VerificationSupported ? entry.Name : entry.Name + " — Verification not yet supported")</option>
+                            <option value="@entry.Name" selected="@(entry.Name == Model.University)">@entry.Name</option>
                         }
                     </select>
                 </div>
@@ -79,10 +80,9 @@
         <div class="verification-universities">
             <span class="section-eyebrow">UNIVERSITY VERIFICATION SUPPORT</span>
             <ul>
-                <li>Cairo University <span>stud.cu.edu.eg</span></li>
-                @foreach (var university in CampusX.Models.StudentUniversities.Names.Where(name => name != CampusX.Models.StudentUniversities.Cairo))
+                @foreach (var entry in StudentUniversities.Registry.Where(entry => entry.VerificationSupported))
                 {
-                    <li>@university <span>@(CampusX.Models.StudentUniversities.SupportsVerification(university) ? string.Join(", ", CampusX.Models.StudentUniversities.Registry.First(entry => entry.Name == university).Domains) : "Verification not yet supported")</span></li>
+                    <li>@entry.Name <span>@string.Join(", ", entry.Domains)</span></li>
                 }
             </ul>
         </div>

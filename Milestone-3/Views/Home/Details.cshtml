@@ -55,22 +55,20 @@
 
             <div class="details-section"><h2>Description</h2><p class="details-description">@Model.Description</p></div>
 
-            @if (!string.IsNullOrWhiteSpace(Model.College) || !string.IsNullOrWhiteSpace(Model.PhoneNumber))
-            {
-                <div class="details-section product-details-info">
-                    <h2>Listing details</h2>
-                    <dl>
-                        @if (!string.IsNullOrWhiteSpace(Model.College))
-                        {
-                            <div><dt>College</dt><dd>@Model.College</dd></div>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(Model.PhoneNumber))
-                        {
-                            <div><dt>Contact phone</dt><dd><a href="tel:@Model.PhoneNumber">@Model.PhoneNumber</a></dd></div>
-                        }
-                    </dl>
-                </div>
-            }
+            <div class="details-section product-details-info">
+                <h2>Listing details</h2>
+                <dl>
+                    <div><dt>Condition</dt><dd>@if (Model.Condition.HasValue) { @Html.DisplayFor(model => model.Condition) } else { <text>Not specified</text> }</dd></div>
+                    @if (!string.IsNullOrWhiteSpace(Model.College))
+                    {
+                        <div><dt>College</dt><dd>@Model.College</dd></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.PhoneNumber))
+                    {
+                        <div><dt>Contact phone</dt><dd><a href="tel:@Model.PhoneNumber">@Model.PhoneNumber</a></dd></div>
+                    }
+                </dl>
+            </div>
 
             <div class="seller-details">
                 <div class="seller-details-heading">
@@ -100,9 +98,13 @@
                 </dl>
             </div>
 
-            @if (Model.CanEdit || Model.CanRemove)
+            @if (Model.CanEdit || Model.CanRemove || Model.CanFavorite)
             {
                 <div class="product-details-actions">
+                    @if (Model.CanFavorite)
+                    {
+                        <partial name="_FavoriteButton" model="(Model.Id, Model.IsFavorite)" />
+                    }
                     @if (Model.CanEdit)
                     {
                         <a asp-controller="Products" asp-action="Edit" asp-route-id="@Model.Id" class="product-detail-action product-detail-edit">Edit Product</a>
@@ -127,7 +129,7 @@
                         <span class="sample-delete-icon" aria-hidden="true">!</span>
                         <h2 id="delete-title-@Model.Id">@removalLabel?</h2>
                         <p class="sample-delete-product-name" id="delete-name-@Model.Id">@Model.Name</p>
-                        <p id="delete-message-@Model.Id">@(Model.CanModerate ? "This listing will be hidden from the marketplace." : "This product cannot be restored after deletion.")</p>
+                        <p id="delete-message-@Model.Id">This listing will disappear from the marketplace and saved lists.</p>
                         <form asp-controller="ProductsDelete" asp-action="@(Model.CanModerate ? "Remove" : "Delete")" asp-route-id="@Model.Id" method="post" class="sample-delete-actions">
                             <button type="button" class="sample-delete-cancel" autofocus onclick="document.getElementById('delete-product-@Model.Id').close()">Cancel</button>
                             <button type="submit" class="sample-delete-confirm">@removalLabel</button>

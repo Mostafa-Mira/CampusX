@@ -1,10 +1,15 @@
 ﻿using Microsoft.AspNetCore.Http;
 using System.ComponentModel.DataAnnotations;
+using CampusX.Enums;
 
 namespace CampusX.ViewModel
 {
     public class AddProductViewModel
     {
+        [Display(Name = "Product condition")]
+        [EnumDataType(typeof(ProductCondition), ErrorMessage = "Select a valid product condition.")]
+        public ProductCondition? Condition { get; set; }
+
         [Required(ErrorMessage = "Product name is required.")]
         [Display(Name = "Product Name")]
         [StringLength(100, ErrorMessage = "Name cannot exceed 100 characters.")]

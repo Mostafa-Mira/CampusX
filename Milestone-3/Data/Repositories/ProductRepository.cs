@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using CampusX.Data.DbContexts;
 using CampusX.Models;
+using Microsoft.Data.SqlClient;
 using CampusX.ViewModel;
 using CampusX.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -59,11 +60,9 @@ public sealed class ProductRepository(CampusXDbContext context) : IProductReposi
             .FirstOrDefaultAsync(cancellationToken);
 
     public List<Product> ReadCatalog(IReadOnlyList<Expression<Func<Product, bool>>> filters,
-        Func<IQueryable<Product>, IOrderedQueryable<Product>> order)
+        Func<IQueryable<Product>, IOrderedQueryable<Product>> order, Guid? favoriteUserId = null)
     {
-        IQueryable<Product> query = context.Products.AsNoTracking()
-            .Include(product => product.Category)
-            .Include(product => product.Seller);
+        var query = MarketplaceListings(favoriteUserId);
 
         foreach (var filter in filters)
             query = query.Where(filter);
@@ -71,11 +70,18 @@ public sealed class ProductRepository(CampusXDbContext context) : IProductReposi
         return order(query).ToList();
     }
 
-    public Product? ReadDetails(Expression<Func<Product, bool>> matches) =>
-        context.Products.AsNoTracking()
+    public Product? ReadDetails(Expression<Func<Product, bool>> matches, Guid? favoriteUserId = null) =>
+        MarketplaceListings(favoriteUserId).FirstOrDefault(matches);
+
+    private IQueryable<Product> MarketplaceListings(Guid? favoriteUserId)
+    {
+        var query = context.Products.AsNoTracking()
             .Include(product => product.Category)
-            .Include(product => product.Seller)
-            .FirstOrDefault(matches);
+            .Include(product => product.Seller);
+        return favoriteUserId is Guid userId
+            ? query.Include(product => product.Favorites.Where(favorite => favorite.UserId == userId))
+            : query;
+    }
 
     public List<Product> ReadSellerListings(Expression<Func<Product, bool>> matches,
         Expression<Func<Product, DateTime>> newestFirst) =>
@@ -95,7 +101,29 @@ public sealed class ProductRepository(CampusXDbContext context) : IProductReposi
 
     public void Add(Product product) => context.Products.Add(product);
 
-    public void Remove(Product product) => context.Products.Remove(product);
+    public async Task AddFavoriteAsync(Guid userId, Guid productId, CancellationToken cancellationToken)
+    {
+        var favorites = context.Set<ProductFavorite>();
+        if (await favorites.AnyAsync(favorite => favorite.UserId == userId && favorite.ProductId == productId,
+            cancellationToken))
+            return;
+
+        var entry = favorites.Add(new ProductFavorite { UserId = userId, ProductId = productId });
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            // Another request saved the same user/product pair first.
+            entry.State = EntityState.Detached;
+        }
+    }
+
+    public Task RemoveFavoriteAsync(Guid userId, Guid productId, CancellationToken cancellationToken) =>
+        context.Set<ProductFavorite>()
+            .Where(favorite => favorite.UserId == userId && favorite.ProductId == productId)
+            .ExecuteDeleteAsync(cancellationToken);
 
     public void SaveChanges() => context.SaveChanges();
 

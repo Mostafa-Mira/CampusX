@@ -190,6 +190,9 @@ namespace CampusX.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("Condition")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -202,6 +205,7 @@ namespace CampusX.Data.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsDeleted")
+                        .IsConcurrencyToken()
                         .HasColumnType("bit");
 
                     b.Property<string>("Name")
@@ -217,6 +221,7 @@ namespace CampusX.Data.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<Guid>("SellerId")
+                        .IsConcurrencyToken()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Status")
@@ -233,8 +238,25 @@ namespace CampusX.Data.Migrations
 
                     b.ToTable("Products", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Products_Condition", "[Condition] IS NULL OR [Condition] IN (1, 2, 3, 4)");
+
                             t.HasCheckConstraint("CK_Products_Price_NonNegative", "[Price] >= 0");
                         });
+                });
+
+            modelBuilder.Entity("CampusX.Models.ProductFavorite", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("UserId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductFavorites", (string)null);
                 });
 
             modelBuilder.Entity("CampusX.Models.ProductPromotion", b =>
@@ -517,6 +539,21 @@ namespace CampusX.Data.Migrations
                     b.Navigation("Seller");
                 });
 
+            modelBuilder.Entity("CampusX.Models.ProductFavorite", b =>
+                {
+                    b.HasOne("CampusX.Models.Product", null)
+                        .WithMany("Favorites")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusX.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CampusX.Models.ProductPromotion", b =>
                 {
                     b.HasOne("CampusX.Models.Product", "Product")
@@ -627,6 +664,8 @@ namespace CampusX.Data.Migrations
 
             modelBuilder.Entity("CampusX.Models.Product", b =>
                 {
+                    b.Navigation("Favorites");
+
                     b.Navigation("Inquiries");
 
                     b.Navigation("Promotions");

@@ -54,6 +54,7 @@ namespace CampusX.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Add(AddProductViewModel model)
         {
+            ViewBag.CommissionRatePercent = _revenueOptions.CommissionRatePercent;
             if (!ModelState.IsValid || !TryValidateProductImage(model.ImageFile))
                 return View(model);
 

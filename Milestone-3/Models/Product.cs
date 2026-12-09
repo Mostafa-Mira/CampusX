@@ -13,6 +13,7 @@ namespace CampusX.Models
         public decimal Price { get; set; }
         public string ImageUrl { get; set; } = string.Empty;
         public ProductStatus Status { get; set; } = ProductStatus.Available;
+        public ProductCondition? Condition { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
         public string College { get; set; } = string.Empty;
@@ -29,6 +30,7 @@ namespace CampusX.Models
         public ICollection<Report> Reports { get; set; } = new List<Report>();
         public ICollection<ContactInquiry> Inquiries { get; set; } = new List<ContactInquiry>();
         public ICollection<ProductPromotion> Promotions { get; set; } = new List<ProductPromotion>();
+        public ICollection<ProductFavorite> Favorites { get; set; } = new List<ProductFavorite>();
 
         public bool IsOwnedBy(Guid userId) => SellerId == userId;
 

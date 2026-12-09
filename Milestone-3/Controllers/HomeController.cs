@@ -4,6 +4,8 @@ using CampusX.Services;
 using CampusX.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using CampusX.Enums;
 
 namespace CampusX.Controllers;
 
@@ -23,10 +25,9 @@ public class HomeController : Controller
         _authorization = authorization;
     }
 
-    public IActionResult Index(string? searchTerm, Guid? categoryId,
-        decimal? minPrice, decimal? maxPrice, string? sortBy)
+    public async Task<IActionResult> Index(string? searchTerm, Guid? categoryId,
+        decimal? minPrice, decimal? maxPrice, string? sortBy, string? university, ProductCondition? condition)
     {
-        List<Product> products = new List<Product>();
         HomeIndexViewModel homeVM = new()
         {
             Heading = "Browse Products",
@@ -35,37 +36,31 @@ public class HomeController : Controller
 
         homeVM.SearchTerm = searchTerm;
         homeVM.CategoryId = categoryId;
+        homeVM.University = university;
+        homeVM.Condition = condition;
         homeVM.MinPrice = minPrice;
         homeVM.MaxPrice = maxPrice;
         homeVM.SortBy = string.IsNullOrEmpty(sortBy) ? "newest" : sortBy;
         homeVM.Categories = _categoryBL.GetAll();
 
-        try
+        if (!ModelState.IsValid)
         {
-            products = _productBL.GetAvailable(searchTerm, categoryId, minPrice, maxPrice, homeVM.SortBy);
+            homeVM.ErrorMessage = "Choose valid filters and try again.";
         }
-        catch (ArgumentException)
+        else
         {
-            homeVM.ErrorMessage = "Invalid price range. Min price must be less than max price.";
-        }
-
-        foreach (Product product in products)
-        {
-            ProductCardViewModel cardVM = new()
+            var favoriteUserId = await GetFavoriteUserIdAsync();
+            try
             {
-                Id = product.Id,
-                CanDelete = _environment.IsDevelopment(),
-                Name = product.Name,
-                Price = product.Price,
-                CategoryName = product.Category?.Name ?? "Uncategorized",
-                College = product.College ?? "General",
-                PhoneNumber = product.PhoneNumber ?? string.Empty,
-                ImageUrl = product.ImageUrl,
-                Description = product.Description,
-                SellerName = product.Seller?.FullName ?? "Campus Student",
-                CreatedAt = product.CreatedAt
-            };
-            homeVM.Products.Add(cardVM);
+                var products = _productBL.GetAvailable(searchTerm, categoryId, minPrice, maxPrice, homeVM.SortBy,
+                    university, condition, favoriteUserId);
+                homeVM.Products = products.Select(product =>
+                    ProductCardViewModel.FromProduct(product, favoriteUserId.HasValue)).ToList();
+            }
+            catch (ArgumentException exception)
+            {
+                homeVM.ErrorMessage = exception.Message;
+            }
         }
 
         return View("Index", homeVM);
@@ -73,14 +68,15 @@ public class HomeController : Controller
 
     public async Task<IActionResult> Details(Guid id)
     {
-        Product? product = _productBL.GetById(id);
+        var favoriteUserId = await GetFavoriteUserIdAsync();
+        Product? product = _productBL.GetById(id, favoriteUserId);
 
         if (product is null)
             return NotFound();
 
         var isDevelopment = _environment.IsDevelopment();
         var canEdit = (await _authorization.AuthorizeAsync(User, product, MarketplaceAccessPolicies.ProductOwner)).Succeeded &&
-            (await _authorization.AuthorizeAsync(User, MarketplaceAccessPolicies.Student)).Succeeded;
+            favoriteUserId.HasValue;
         var canModerate = isDevelopment &&
             (await _authorization.AuthorizeAsync(User, MarketplaceAccessPolicies.Admin)).Succeeded;
 
@@ -90,7 +86,10 @@ public class HomeController : Controller
             SellerId = product.SellerId,
             CanEdit = canEdit,
             CanModerate = canModerate,
-            CanRemove = canModerate || (isDevelopment && canEdit),
+            CanRemove = canModerate || canEdit,
+            CanFavorite = favoriteUserId.HasValue &&
+                (product.Status == ProductStatus.Available || product.Favorites.Count > 0),
+            IsFavorite = product.Favorites.Count > 0,
             Name = product.Name,
             Description = product.Description,
             Price = product.Price,
@@ -99,6 +98,7 @@ public class HomeController : Controller
             College = product.College,
             PhoneNumber = product.PhoneNumber,
             Status = product.Status,
+            Condition = product.Condition,
             SellerName = product.Seller?.FullName ?? "Seller information unavailable",
             SellerCollegeName = product.Seller?.CollegeName,
             SellerEmail = product.Seller?.Email,
@@ -107,6 +107,11 @@ public class HomeController : Controller
 
         return View(detailsVM);
     }
+
+    private async Task<Guid?> GetFavoriteUserIdAsync() =>
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) &&
+        (await _authorization.AuthorizeAsync(User, MarketplaceAccessPolicies.Student)).Succeeded
+            ? id : null;
 
     [AllowAnonymous]
     public IActionResult Error() => View();

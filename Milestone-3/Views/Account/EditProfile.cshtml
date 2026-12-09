@@ -1,0 +1,20 @@
+@model CampusX.ViewModel.EditProfileViewModel
+@{
+    ViewData["Title"] = "Edit profile";
+}
+
+<section class="login-panel" aria-labelledby="edit-profile-title">
+    <div class="login-card account-settings-card">
+        <h1 id="edit-profile-title">Edit profile</h1>
+        <p>This name appears on your marketplace listings.</p>
+        <form asp-action="EditProfile" method="post">
+            <div class="login-field">
+                <label asp-for="FullName"></label>
+                <input asp-for="FullName" autocomplete="name" maxlength="100" required aria-describedby="profile-name-error" />
+                <span asp-validation-for="FullName" id="profile-name-error" class="login-error" role="alert"></span>
+            </div>
+            <button class="btn-save-custom login-submit" type="submit">Save profile</button>
+        </form>
+        <p class="account-switch"><a asp-action="Settings">Back to account settings</a></p>
+    </div>
+</section>

@@ -39,6 +39,7 @@ public class MyProductsController : Controller
                     Id = product.Id,
                     Name = product.Name,
                     Price = product.Price,
+                    Condition = product.Condition,
                     CategoryName = product.Category?.Name ?? "Uncategorized",
                     College = product.College ?? "General",
                     PhoneNumber = product.PhoneNumber ?? string.Empty,

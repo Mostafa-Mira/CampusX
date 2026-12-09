@@ -1,0 +1,33 @@
+@model IReadOnlyList<CampusX.ViewModels.ProductCardViewModel>
+@{
+    ViewData["Title"] = "Favorites";
+}
+
+<section class="catalog favorites-catalog" aria-labelledby="favorites-title">
+    <div class="catalog-heading">
+        <div>
+            <h1 id="favorites-title">Favorites</h1>
+            <p>Listings you saved for later.</p>
+        </div>
+        <span class="product-count">@Model.Count saved</span>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">♡</div>
+            <h2>No favorites yet</h2>
+            <p>Save a listing while browsing to find it here later.</p>
+            <a class="btn-save-custom empty-reset" asp-controller="Home" asp-action="Index">Browse products</a>
+        </div>
+    }
+    else
+    {
+        <div class="product-grid">
+            @foreach (var product in Model)
+            {
+                <partial name="_ProductCard" model="product" />
+            }
+        </div>
+    }
+</section>

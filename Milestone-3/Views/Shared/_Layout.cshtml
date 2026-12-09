@@ -1,4 +1,5 @@
 @using CampusX.Services
+@using CampusX.Enums
 @using Microsoft.AspNetCore.Authorization
 @inject CampusX.Models.CategoryBL LayoutCategoryBL
 @inject IAuthorizationService Authorization
@@ -16,6 +17,9 @@
     var isHome = string.Equals(route["controller"]?.ToString(), "Home", StringComparison.OrdinalIgnoreCase) &&
         string.Equals(route["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
     var isMyProducts = string.Equals(route["controller"]?.ToString(), "MyProducts", StringComparison.OrdinalIgnoreCase);
+    var isFavorites = string.Equals(route["controller"]?.ToString(), "Favorites", StringComparison.OrdinalIgnoreCase);
+    var selectedCondition = Enum.TryParse<ProductCondition>(Context.Request.Query["condition"].ToString(), true, out var condition)
+        ? ((int)condition).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
     var isAdminDashboard = string.Equals(route["controller"]?.ToString(), "Admin", StringComparison.OrdinalIgnoreCase);
     var isAdminStudents = string.Equals(route["controller"]?.ToString(), "AdminStudents", StringComparison.OrdinalIgnoreCase);
     var isAdminProducts = string.Equals(route["controller"]?.ToString(), "AdminProducts", StringComparison.OrdinalIgnoreCase);
@@ -68,10 +72,10 @@
                 </button>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <span class="profile-placeholder" aria-label="Signed in as @User.Identity.Name. @accountStatus.">
+                    <a class="profile-placeholder" asp-controller="Account" asp-action="Settings" aria-label="Account settings for @User.Identity.Name">
                         <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5.5 20c.6-3.3 3-5 6.5-5s5.9 1.7 6.5 5" /></svg></span>
                         <span class="profile-label">@User.Identity.Name<small>@accountStatus</small></span>
-                    </span>
+                    </a>
                     <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
                         <button type="submit" class="header-auth-link">Log out</button>
                     </form>
@@ -108,7 +112,7 @@
                             }
                             @if (isStudent)
                             {
-                                <li><span class="sidebar-link is-disabled"><span class="nav-icon" aria-hidden="true">♡</span> Favorites <small>Soon</small></span></li>
+                                <li><a class="sidebar-link @(isFavorites ? "is-active" : null)" aria-current="@(isFavorites ? "page" : null)" asp-controller="Favorites" asp-action="Index"><span class="nav-icon" aria-hidden="true">♡</span> Favorites</a></li>
                             }
                         </ul>
                     </nav>
@@ -142,15 +146,33 @@
                                 }
                             </select>
                         </div>
-                        <div class="filter-item"><span class="filter-label">University</span><span class="filter-display">Any university <small>Coming soon</small></span></div>
+                        <div class="filter-item">
+                            <label class="filter-label" for="filter-university">Seller university</label>
+                            <select id="filter-university" class="filter-control" name="university" form="search-form">
+                                <option value="">Any university</option>
+                                @foreach (var entry in StudentUniversities.Registry.Where(entry => entry.VerificationSupported))
+                                {
+                                    <option value="@entry.Name" selected="@(Context.Request.Query["university"] == entry.Name)">@entry.Name</option>
+                                }
+                            </select>
+                        </div>
                         <div class="filter-item">
                             <span class="filter-label">Price Range (EGP)</span>
                             <div class="price-range">
-                                <input type="number" class="filter-control" name="minPrice" form="search-form" min="0" placeholder="Min" value="@Context.Request.Query["minPrice"]" aria-label="Minimum price" />
-                                <input type="number" class="filter-control" name="maxPrice" form="search-form" min="0" placeholder="Max" value="@Context.Request.Query["maxPrice"]" aria-label="Maximum price" />
+                                <input type="number" class="filter-control" name="minPrice" form="search-form" min="0" step="0.01" placeholder="Min" value="@Context.Request.Query["minPrice"]" aria-label="Minimum price" />
+                                <input type="number" class="filter-control" name="maxPrice" form="search-form" min="0" step="0.01" placeholder="Max" value="@Context.Request.Query["maxPrice"]" aria-label="Maximum price" />
                             </div>
                         </div>
-                        <div class="filter-item"><span class="filter-label">Product Condition</span><span class="filter-display">Any condition <small>Coming soon</small></span></div>
+                        <div class="filter-item">
+                            <label class="filter-label" for="filter-condition">Product condition</label>
+                            <select id="filter-condition" class="filter-control" name="condition" form="search-form">
+                                <option value="">Any condition</option>
+                                @foreach (var option in Html.GetEnumSelectList<ProductCondition>())
+                                {
+                                    <option value="@option.Value" selected="@(selectedCondition == option.Value)">@option.Text</option>
+                                }
+                            </select>
+                        </div>
                         <button type="submit" form="search-form" class="filter-apply">Apply filters</button>
                         <a class="filter-clear" asp-controller="Home" asp-action="Index">Clear all</a>
                     </div>
@@ -158,11 +180,25 @@
             </div>
         </aside>
 
-        <main class="main-content" id="main-content">@RenderBody()</main>
+        <main class="main-content" id="main-content">
+            @if (TempData["FavoriteSuccess"] is string favoriteSuccess)
+            {
+                <p class="account-success" role="status">@favoriteSuccess</p>
+            }
+            @if (TempData["FavoriteError"] is string favoriteError)
+            {
+                <p class="validation-summary-errors" role="alert">@favoriteError</p>
+            }
+            @RenderBody()
+        </main>
     </div>
 
     <footer class="site-footer"><span>© @DateTime.Now.Year CampusX</span><span>Made for campus life</span></footer>
     <script src="~/js/theme.js" asp-append-version="true"></script>
+    @if (isStudent)
+    {
+        <script src="~/js/favorites.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

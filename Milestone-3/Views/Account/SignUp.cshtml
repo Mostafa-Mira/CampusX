@@ -41,9 +41,9 @@
                     <label asp-for="University"></label>
                     <select asp-for="University" aria-describedby="signup-university-error" required>
                         <option value="">Select your university</option>
-                        @foreach (var university in CampusX.Models.StudentUniversities.Names)
+                        @foreach (var entry in StudentUniversities.Registry.Where(entry => entry.VerificationSupported))
                         {
-                            <option value="@university" disabled="@(!CampusX.Models.StudentUniversities.IsSelectable(university))">@(CampusX.Models.StudentUniversities.SupportsVerification(university) ? university : university + " — Verification not yet supported")</option>
+                            <option value="@entry.Name">@entry.Name</option>
                         }
                     </select>
                     <span asp-validation-for="University" id="signup-university-error" class="login-error" role="alert"></span>

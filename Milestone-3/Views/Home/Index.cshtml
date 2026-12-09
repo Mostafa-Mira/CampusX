@@ -46,6 +46,8 @@
                asp-route-searchTerm="@Model.SearchTerm"
                asp-route-minPrice="@Model.MinPrice"
                asp-route-maxPrice="@Model.MaxPrice"
+               asp-route-university="@Model.University"
+               asp-route-condition="@((int?)Model.Condition)"
                asp-route-sortBy="@Model.SortBy">All products</a>
             @foreach (var category in Model.Categories)
             {
@@ -56,6 +58,8 @@
                    asp-route-searchTerm="@Model.SearchTerm"
                    asp-route-minPrice="@Model.MinPrice"
                    asp-route-maxPrice="@Model.MaxPrice"
+                   asp-route-university="@Model.University"
+                   asp-route-condition="@((int?)Model.Condition)"
                    asp-route-sortBy="@Model.SortBy">@category.Name</a>
             }
         </nav>
@@ -78,6 +82,8 @@
         var hasSearchOrFilters =
             !string.IsNullOrWhiteSpace(Model.SearchTerm) ||
             Model.CategoryId.HasValue ||
+            !string.IsNullOrWhiteSpace(Model.University) ||
+            Model.Condition.HasValue ||
             Model.MinPrice.HasValue ||
             Model.MaxPrice.HasValue;
 
@@ -93,7 +99,7 @@
             else
             {
                 <h3>No products available yet</h3>
-                <p>Check back soon for new listings from students on campus.</p>
+                <p>New campus listings will appear here.</p>
             }
         </div>
     }

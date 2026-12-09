@@ -128,6 +128,19 @@ public class ApplicationUserBL
         transaction.Commit();
     }
 
+    public async Task UpdateProfileNameAsync(Guid studentId, string fullName, CancellationToken cancellationToken)
+    {
+        var name = fullName.Trim();
+        if (name.Length is 0 or > 100)
+            throw new ArgumentException("Enter a name of up to 100 characters.", nameof(fullName));
+
+        var updated = await _context.ApplicationUsers
+            .Where(user => user.Id == studentId && user.Role == UserRole.Student && !user.IsBlocked)
+            .ExecuteUpdateAsync(update => update.SetProperty(user => user.FullName, name), cancellationToken);
+        if (updated == 0)
+            throw new UnauthorizedAccessException();
+    }
+
     internal static void RequireEligibleAdmin(CampusXDbContext context, Guid adminId) =>
         RequireEligibleRole(context, adminId, UserRole.Admin);
 

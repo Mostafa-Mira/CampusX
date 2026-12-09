@@ -9,7 +9,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
     public void Configure(EntityTypeBuilder<Product> builder)
     {
         builder.ToTable("Products", table =>
-            table.HasCheckConstraint("CK_Products_Price_NonNegative", "[Price] >= 0"));
+        {
+            table.HasCheckConstraint("CK_Products_Price_NonNegative", "[Price] >= 0");
+            table.HasCheckConstraint("CK_Products_Condition", "[Condition] IS NULL OR [Condition] IN (1, 2, 3, 4)");
+        });
         builder.HasKey(product => product.Id);
         builder.Property(product => product.Name).IsRequired();
         builder.Property(product => product.Description).IsRequired();

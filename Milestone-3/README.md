@@ -128,7 +128,27 @@ Select **Administration → Students** or open `/Admin/Students`. Search by name
 2. **Add and edit.** `ProductsController` handles form validation, uploads, and redirects. `ProductBL` uses the signed-in student ID, checks ownership on edit, and resolves the submitted category. Both repositories share the request's DbContext, so any new category and the product are saved together.
 3. **Delete and mark sold.** `ProductsDeleteController` and `MyProductsController` pass the signed-in actor to `ProductBL`. BL checks eligibility and ownership or Admin permissions. `ProductRepository` saves the change. Sold listings leave Home and remain in the seller's My Products.
 
-Development listing controls appear on Product Details. `POST /dev/products/{id}/delete` hard-deletes an eligible Student's own listing when its relationships permit it. `POST /dev/products/{id}/remove` soft-deletes for eligible Admins. Listing mutations require antiforgery checks. Add/Edit keep their fixed category choices. See [STATE.md](../STATE.md) for known limitations and remaining work.
+Eligible sellers can delete their own listings from Product Details in all environments. `POST /products/{id}/delete` hides the listing, preserving reports, promotion history, and saved-item references. The Admin Dashboard retains its separate moderation action. Listing mutations require antiforgery checks. Add/Edit keep the existing category choices and retain an existing listing's category on edit. See [STATE.md](../STATE.md) for known limitations and remaining work.
+
+### Favorites, filters, and profile
+
+- **Favorites** are private to the signed-in Student. The same product can be saved once per account. Saved sold items are labeled and can be removed. Deleted or moderated listings disappear from Favorites.
+- **Marketplace filters** combine seller university and condition with existing search, category, price, and sort in SQL. University comes from the seller's confirmed, bound university email and the approved domain registry. Old listings without a recorded condition remain visible in general browsing and are excluded when filtering for a specific condition.
+- **Product condition** is optional on Add and Edit. The options are New, Like new, Good, and Fair. Existing listings retain a blank condition. **Account settings → Edit full name** updates the existing marketplace display name. University email continues to use its separate verification flow.
+
+### Hosted upgrade for Favorites and condition
+
+The existing MonsterASP.NET deployment was reported working for login and Stripe payments. The following schema upgrade is required before publishing the new build. Keep application startup migrations disabled on the host.
+
+1. Back up the existing hosted database and confirm it can be restored. Back up the currently published application and preserve uploaded product images and private hosting configuration. Check `dbo.__EFMigrationsHistory` on the intended catalog. The expected preceding migration is `20261119182114_AddUniversityEmailVerification`. If the catalog is behind or the history differs, reconcile it before using this script. Confirm SQL compatibility level 130 or higher for the EF Core university filter.
+2. Generate and review the additive upgrade script from the repository root. Script generation does not require a database connection.
+
+   ```powershell
+   dotnet ef migrations script 20261119182114_AddUniversityEmailVerification 20261209184144_AddProductConditionAndFavorites --project Milestone-3/CampusX.csproj --idempotent --output CampusX-20261209-upgrade.sql
+   ```
+
+3. During the approved release, run the reviewed script once against the explicitly selected hosted catalog using SSMS. Confirm the new migration appears in `dbo.__EFMigrationsHistory`, `dbo.ProductFavorites` exists, and `dbo.Products.Condition` allows null. The upgrade preserves existing listing and account data.
+4. Republish through the existing MonsterASP.NET profile. Keep the app in Production with `DatabaseStartup__UseSharedDatabase=true`. Retain the existing Stripe endpoint and private settings. Smoke-test login, catalog filters, Favorites, seller listing changes, Admin navigation, and the configured checkout. If the application release must be rolled back, redeploy the previous build while keeping the additive schema. Reversing the migration would remove new condition and Favorites data.
 
 ## Stripe promotion-credit checkout
 
